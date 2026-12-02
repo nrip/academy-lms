@@ -536,10 +536,10 @@ final class CourseOperationsQueryService
         [$inSql, $params] = $this->intInClause('cv.version_id', $versionIds);
         $pdo = $this->connections->connection();
         $stmt = $pdo->prepare(
-            "SELECT cv.published_at, cv.course_id, c.master_title, cv.version_number
+            'SELECT cv.published_at, cv.course_id, c.master_title, cv.version_number
              FROM course_versions cv
              INNER JOIN courses c ON c.course_id = cv.course_id
-             WHERE cv.published_at IS NOT NULL AND " . $inSql . '
+             WHERE cv.published_at IS NOT NULL AND ' . $inSql . '
              ORDER BY cv.published_at DESC, cv.version_id DESC
              LIMIT 8',
         );
@@ -554,15 +554,6 @@ final class CourseOperationsQueryService
         }
 
         return $items;
-    }
-
-    /**
-     * @param list<int> $versionIds
-     * @return list<FacultyActivityItem>
-     */
-    private function recentActivity(array $versionIds): array
-    {
-        return $this->operationalTimeline($versionIds);
     }
 
     /**

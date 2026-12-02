@@ -138,7 +138,7 @@ final class LearnerPlayerController
         try {
             $bookmarked = $this->personal->bookmarkForLesson($this->auth($request), $enrolmentId, $contentId) !== null;
             $note = $this->personal->noteForLesson($this->auth($request), $enrolmentId, $contentId);
-            $noteBody = $note?->body ?? '';
+            $noteBody = $note->body ?? '';
         } catch (AuthorizationException | NotFoundException | ConflictException | DomainRuleException) {
             $bookmarked = false;
             $noteBody = '';
@@ -261,7 +261,7 @@ final class LearnerPlayerController
     private function safeNoteBody(ServerRequestInterface $request, int $enrolmentId, int $contentId): string
     {
         try {
-            return $this->personal->noteForLesson($this->auth($request), $enrolmentId, $contentId)?->body ?? '';
+            return $this->personal->noteForLesson($this->auth($request), $enrolmentId, $contentId)->body ?? '';
         } catch (AuthorizationException | NotFoundException | ConflictException | DomainRuleException) {
             return '';
         }

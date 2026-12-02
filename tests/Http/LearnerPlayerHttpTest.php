@@ -54,14 +54,14 @@ final class LearnerPlayerHttpTest extends TestCase
         self::assertStringContainsString('Continue learning', (string) $dashboard->getBody());
         self::assertStringContainsString('/learning/enrolments/' . $enrolmentId . '/items/' . $content1, (string) $dashboard->getBody());
         self::assertStringContainsString('Intro lesson', (string) $dashboard->getBody());
-        self::assertStringContainsString('0 / 2 complete', (string) $dashboard->getBody());
+        self::assertStringContainsString('0 / 2 lessons', (string) $dashboard->getBody());
         self::assertStringNotContainsString('v1 —', (string) $dashboard->getBody());
 
         $outline = $this->request('GET', '/learning/enrolments/' . $enrolmentId, $boot);
         self::assertSame(200, $outline->getStatusCode());
         $outlineHtml = (string) $outline->getBody();
         self::assertStringContainsString('Intro lesson', $outlineHtml);
-        self::assertStringContainsString('0 / 2 complete', $outlineHtml);
+        self::assertStringContainsString('0 of 2 lessons', $outlineHtml);
 
         $item = $this->request('GET', '/learning/enrolments/' . $enrolmentId . '/items/' . $content1, $boot);
         self::assertSame(200, $item->getStatusCode());
@@ -86,7 +86,7 @@ final class LearnerPlayerHttpTest extends TestCase
         self::assertSame(ContentProgressCompletionStatus::COMPLETED, $status->fetchColumn());
 
         $outline2 = $this->request('GET', '/learning/enrolments/' . $enrolmentId, $boot);
-        self::assertStringContainsString('1 / 2 complete', (string) $outline2->getBody());
+        self::assertStringContainsString('1 of 2 lessons', (string) $outline2->getBody());
 
         $item2 = $this->request('GET', '/learning/enrolments/' . $enrolmentId . '/items/' . $content2, $boot);
         self::assertSame(200, $item2->getStatusCode());
@@ -147,7 +147,8 @@ final class LearnerPlayerHttpTest extends TestCase
         )->execute([
             'type' => 'live_session',
             'join' => 'https://meet.google.com/abc-defg-hij',
-            'starts' => '2026-10-01 09:00:00.000000',
+            // Relative so the session never ages into the past (the dashboard lists upcoming sessions only).
+            'starts' => gmdate('Y-m-d 09:00:00.000000', strtotime('+30 days')),
             'provider' => 'google_meet',
             'recording' => 'https://example.com/recording',
             'updated' => $now,
@@ -287,7 +288,7 @@ final class LearnerPlayerHttpTest extends TestCase
         $dashboard = $this->request('GET', '/dashboard', $boot);
         $dashboardHtml = (string) $dashboard->getBody();
         self::assertSame(200, $dashboard->getStatusCode());
-        self::assertStringContainsString('Upcoming live sessions', $dashboardHtml);
+        self::assertStringContainsString('Upcoming learning events', $dashboardHtml);
         self::assertStringContainsString('Clinic hour', $dashboardHtml);
         self::assertStringContainsString('IST', $dashboardHtml);
         self::assertStringNotContainsString('meet.google.com', $dashboardHtml);

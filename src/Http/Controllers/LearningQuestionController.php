@@ -6,8 +6,8 @@ namespace Academy\Http\Controllers;
 
 use Academy\Application\Learning\AskLearningQuestionService;
 use Academy\Application\Learning\CloseLearningQuestionService;
-use Academy\Application\Learning\LearningQuestionQueryService;
 use Academy\Application\Learning\LearnerPlayerQueryService;
+use Academy\Application\Learning\LearningQuestionQueryService;
 use Academy\Application\Learning\RespondToLearningQuestionService;
 use Academy\Domain\Exception\AuthenticationException;
 use Academy\Domain\Exception\AuthorizationException;
@@ -43,7 +43,8 @@ final class LearningQuestionController
     {
         $enrolmentId = (int) ($args['enrolmentId'] ?? 0);
         $contentId = (int) ($args['contentId'] ?? 0);
-        $body = (string) (($request->getParsedBody() ?? [])['body'] ?? '');
+        $parsed = $request->getParsedBody();
+        $body = is_array($parsed) ? (string) ($parsed['body'] ?? '') : '';
         $redirect = '/learning/enrolments/' . $enrolmentId . '/items/' . $contentId;
 
         try {
@@ -106,7 +107,8 @@ final class LearningQuestionController
     public function facultyRespond(ServerRequestInterface $request, array $args): ResponseInterface
     {
         $questionId = (int) ($args['questionId'] ?? 0);
-        $body = (string) (($request->getParsedBody() ?? [])['body'] ?? '');
+        $parsed = $request->getParsedBody();
+        $body = is_array($parsed) ? (string) ($parsed['body'] ?? '') : '';
 
         try {
             $this->respond->respond($this->auth($request), $questionId, $body);

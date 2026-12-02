@@ -50,7 +50,7 @@ final class CertificateHttpTest extends TestCase
 
         $list = $this->request('GET', '/learning/enrolments/' . $enrolment['enrolment_id'] . '/certificates', $boot);
         self::assertSame(200, $list->getStatusCode());
-        self::assertStringContainsString('No certificates issued yet', (string) $list->getBody());
+        self::assertStringContainsString('No certificate yet', (string) $list->getBody());
 
         $pdo = DatabaseTestCase::pdo();
         $count = (int) $pdo->query(

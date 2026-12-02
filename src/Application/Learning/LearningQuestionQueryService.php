@@ -222,9 +222,9 @@ final class LearningQuestionQueryService
         $lessonTitle = (string) ($stmt->fetchColumn() ?: 'Lesson');
 
         return [
-            'course_title' => $course?->masterTitle ?? 'Course',
-            'chapter_title' => $module?->title ?? 'Chapter',
-            'lesson_title' => $lessonTitle !== '' ? $lessonTitle : 'Lesson',
+            'course_title' => $course->masterTitle ?? 'Course',
+            'chapter_title' => $module->title ?? 'Chapter',
+            'lesson_title' => $lessonTitle,
         ];
     }
 
