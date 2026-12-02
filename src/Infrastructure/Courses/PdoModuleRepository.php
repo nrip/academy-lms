@@ -14,7 +14,7 @@ use PDO;
 final class PdoModuleRepository implements ModuleRepository
 {
     private const COLUMNS = 'module_id, course_version_id, sequence, title, description, mandatory_flag,
-        release_rule, prerequisite_module_id, created_at, updated_at';
+        release_rule, release_day, prerequisite_module_id, created_at, updated_at';
 
     public function __construct(
         private readonly ConnectionFactory $connections,
@@ -67,10 +67,10 @@ final class PdoModuleRepository implements ModuleRepository
         $stmt = $pdo->prepare(
             'INSERT INTO modules (
                 course_version_id, sequence, title, description, mandatory_flag,
-                release_rule, prerequisite_module_id, created_at, updated_at
+                release_rule, release_day, prerequisite_module_id, created_at, updated_at
              ) VALUES (
                 :course_version_id, :sequence, :title, :description, :mandatory_flag,
-                :release_rule, :prerequisite_module_id, :created_at, :updated_at
+                :release_rule, :release_day, :prerequisite_module_id, :created_at, :updated_at
              )',
         );
         $stmt->execute([
@@ -80,6 +80,7 @@ final class PdoModuleRepository implements ModuleRepository
             'description' => $data['description'],
             'mandatory_flag' => $data['mandatory_flag'] ? 1 : 0,
             'release_rule' => $data['release_rule'],
+            'release_day' => $data['release_day'] ?? null,
             'prerequisite_module_id' => $data['prerequisite_module_id'],
             'created_at' => $now,
             'updated_at' => $now,
@@ -98,6 +99,7 @@ final class PdoModuleRepository implements ModuleRepository
                 description = :description,
                 mandatory_flag = :mandatory_flag,
                 release_rule = :release_rule,
+                release_day = :release_day,
                 prerequisite_module_id = :prerequisite_module_id,
                 updated_at = :updated_at
              WHERE module_id = :module_id',
@@ -107,6 +109,7 @@ final class PdoModuleRepository implements ModuleRepository
             'description' => $data['description'],
             'mandatory_flag' => $data['mandatory_flag'] ? 1 : 0,
             'release_rule' => $data['release_rule'],
+            'release_day' => $data['release_day'] ?? null,
             'prerequisite_module_id' => $data['prerequisite_module_id'],
             'updated_at' => $now,
             'module_id' => $moduleId,
@@ -151,6 +154,7 @@ final class PdoModuleRepository implements ModuleRepository
             prerequisiteModuleId: $row['prerequisite_module_id'] === null ? null : (int) $row['prerequisite_module_id'],
             createdAt: new DateTimeImmutable((string) $row['created_at'], $utc),
             updatedAt: new DateTimeImmutable((string) $row['updated_at'], $utc),
+            releaseDay: $row['release_day'] === null ? null : (int) $row['release_day'],
         );
     }
 }

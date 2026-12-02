@@ -114,8 +114,8 @@ final class LearningMediaAccessService
         foreach ($this->progress->listByEnrolmentId($enrolmentId) as $row) {
             $progressByContentId[$row->contentId] = $row;
         }
-        if (!$this->releasePolicy->isContentAccessible($item, $modules, $items, $progressByContentId)) {
-            throw new ConflictException('This content is locked until prior mandatory items are completed.');
+        if (!$this->releasePolicy->isContentAccessible($item, $modules, $items, $progressByContentId, $enrolment->activatedAt)) {
+            throw new ConflictException('This content is locked until prior mandatory items are completed or its release date arrives.');
         }
 
         return $item;

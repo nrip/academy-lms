@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Academy\Domain\Courses\LessonKind;
+use Academy\Domain\Courses\ModuleReleaseRule;
 
 /** @var \Academy\Infrastructure\View\Escaper $e */
 /** @var string $title */
@@ -44,6 +45,7 @@ ob_start();
             <section class="mb-4">
                 <p class="small text-muted mb-1"><?= $e->html('Chapter ' . (string) $chapterNumber) ?></p>
                 <h2 class="h5"><?= $e->html($module->title) ?></h2>
+                <p class="small text-muted mb-1"><?= $e->html(ModuleReleaseRule::describe($module->releaseRule, $module->releaseDay)) ?></p>
                 <?php if ($module->description !== ''): ?>
                     <p class="text-muted small"><?= $e->html($module->description) ?></p>
                 <?php endif; ?>

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Academy\Domain\Courses\LessonKind;
+use Academy\Domain\Courses\ModuleReleaseRule;
 
 /** @var \Academy\Infrastructure\View\Escaper $e */
 /** @var string $title */
@@ -66,6 +67,7 @@ ob_start();
                         <?php if ($module->description !== ''): ?>
                             <div class="small text-muted"><?= $e->html($module->description) ?></div>
                         <?php endif; ?>
+                        <div class="small text-muted"><?= $e->html(ModuleReleaseRule::describe($module->releaseRule, $module->releaseDay)) ?></div>
                         <?php if ($node['content_items'] === []): ?>
                             <div class="small text-muted mt-1"><?= $e->html('No lessons yet. Add your first lesson below.') ?></div>
                         <?php else: ?>
@@ -96,11 +98,19 @@ ob_start();
                 </div>
                 <div class="col-md-3">
                     <label class="form-label" for="release_rule"><?= $e->html('Release rule') ?></label>
-                    <select class="form-select" id="release_rule" name="release_rule">
+                    <select class="form-select" id="release_rule" name="release_rule" data-acad-release-rule>
                         <option value="immediate" selected><?= $e->html('Open when the course opens') ?></option>
                         <option value="sequential"><?= $e->html('After the previous chapter') ?></option>
+                        <option value="days_after_start"><?= $e->html('On a set day of the course') ?></option>
                     </select>
-                    <div class="form-text"><?= $e->html('Open immediately, or wait until learners finish the previous chapter.') ?></div>
+                    <div class="form-text"><?= $e->html('Open immediately, after the previous chapter, or on a fixed day counted from when the learner starts.') ?></div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="release_day"><?= $e->html('Course day (for "set day")') ?></label>
+                    <input class="form-control" id="release_day" name="release_day" type="number"
+                           min="1" max="<?= $e->attr((string) ModuleReleaseRule::MAX_RELEASE_DAY) ?>" step="1"
+                           placeholder="e.g. 31">
+                    <div class="form-text"><?= $e->html('Day 1 is the day the learner starts, so day 31 opens 30 days later. Used only with "On a set day of the course".') ?></div>
                 </div>
                 <div class="col-md-3 d-flex align-items-end">
                     <div class="form-check mb-2">
@@ -142,7 +152,14 @@ ob_start();
                         <select class="form-select" id="mod_release_<?= $e->attr((string) $module->moduleId) ?>" name="release_rule">
                             <option value="immediate" <?= $module->releaseRule === 'immediate' ? 'selected' : '' ?>><?= $e->html('Open when the course opens') ?></option>
                             <option value="sequential" <?= $module->releaseRule === 'sequential' ? 'selected' : '' ?>><?= $e->html('After the previous chapter') ?></option>
+                            <option value="days_after_start" <?= $module->releaseRule === 'days_after_start' ? 'selected' : '' ?>><?= $e->html('On a set day of the course') ?></option>
                         </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="mod_day_<?= $e->attr((string) $module->moduleId) ?>"><?= $e->html('Course day') ?></label>
+                        <input class="form-control" id="mod_day_<?= $e->attr((string) $module->moduleId) ?>" name="release_day"
+                               type="number" min="1" max="<?= $e->attr((string) ModuleReleaseRule::MAX_RELEASE_DAY) ?>" step="1"
+                               value="<?= $e->attr($module->releaseDay === null ? '' : (string) $module->releaseDay) ?>">
                     </div>
                     <div class="col-md-2 d-flex align-items-end">
                         <div class="form-check mb-2">

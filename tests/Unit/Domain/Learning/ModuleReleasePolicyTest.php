@@ -77,4 +77,80 @@ final class ModuleReleasePolicyTest extends TestCase
         self::assertTrue($policy->isModuleUnlocked($m2, [$m1, $m2], [$i1, $i2], [1 => $progress]));
         self::assertTrue($policy->isContentAccessible($i2, [$m1, $m2], [$i1, $i2], [1 => $progress]));
     }
+
+    public function testTimedModuleOpensOnConfiguredCourseDayRegardlessOfProgress(): void
+    {
+        $utc = new DateTimeZone('UTC');
+        $created = new DateTimeImmutable('2026-01-01', $utc);
+        $m1 = new Module(1, 10, 1, 'M1', 'd', true, ModuleReleaseRule::IMMEDIATE, null, $created, $created);
+        $m2 = new Module(2, 10, 2, 'M2', 'd', true, ModuleReleaseRule::DAYS_AFTER_START, null, $created, $created, 31);
+        $i1 = $this->item(1, 1);
+        $i2 = $this->item(2, 2);
+        $policy = new ModuleReleasePolicy();
+        $started = new DateTimeImmutable('2026-03-01 15:30:00', $utc);
+
+        // Day 31 begins 30 calendar days after the start day (2026-03-31 00:00 in the release zone).
+        $dayBefore = new DateTimeImmutable('2026-03-30 23:59:59', $utc);
+        $dayOf = new DateTimeImmutable('2026-03-31 00:00:00', $utc);
+
+        // Chapter 1 never completed: a timed chapter does not wait on progress.
+        self::assertFalse($policy->isModuleUnlocked($m2, [$m1, $m2], [$i1, $i2], [], $started, $dayBefore));
+        self::assertFalse($policy->isContentAccessible($i2, [$m1, $m2], [$i1, $i2], [], $started, $dayBefore));
+        self::assertTrue($policy->isModuleUnlocked($m2, [$m1, $m2], [$i1, $i2], [], $started, $dayOf));
+        self::assertTrue($policy->isContentAccessible($i2, [$m1, $m2], [$i1, $i2], [], $started, $dayOf));
+    }
+
+    public function testDayOneIsOpenImmediatelyOnTheStartDay(): void
+    {
+        $utc = new DateTimeZone('UTC');
+        $created = new DateTimeImmutable('2026-01-01', $utc);
+        $m1 = new Module(1, 10, 1, 'M1', 'd', true, ModuleReleaseRule::DAYS_AFTER_START, null, $created, $created, 1);
+        $policy = new ModuleReleasePolicy();
+        $started = new DateTimeImmutable('2026-03-01 15:30:00', $utc);
+
+        self::assertTrue($policy->isModuleUnlocked($m1, [$m1], [], [], $started, $started));
+    }
+
+    public function testTimedModuleFailsClosedWithoutAccessStart(): void
+    {
+        $utc = new DateTimeZone('UTC');
+        $created = new DateTimeImmutable('2026-01-01', $utc);
+        $m1 = new Module(1, 10, 1, 'M1', 'd', true, ModuleReleaseRule::DAYS_AFTER_START, null, $created, $created, 1);
+        $policy = new ModuleReleasePolicy();
+
+        self::assertFalse($policy->isModuleUnlocked($m1, [$m1], [], [], null, new DateTimeImmutable('2030-01-01', $utc)));
+        self::assertNull($policy->unlockAt($m1, null));
+    }
+
+    public function testCourseDayBoundaryFollowsConfiguredTimezone(): void
+    {
+        $utc = new DateTimeZone('UTC');
+        $created = new DateTimeImmutable('2026-01-01', $utc);
+        $m2 = new Module(2, 10, 2, 'M2', 'd', true, ModuleReleaseRule::DAYS_AFTER_START, null, $created, $created, 2);
+        $policy = new ModuleReleasePolicy(new DateTimeZone('Asia/Kolkata'));
+
+        // 2026-03-01 20:00 UTC is already 2026-03-02 01:30 in IST, so day 1 is 2 March and day 2 opens 3 March 00:00 IST.
+        $started = new DateTimeImmutable('2026-03-01 20:00:00', $utc);
+        $opensAt = $policy->unlockAt($m2, $started);
+
+        self::assertNotNull($opensAt);
+        self::assertSame('2026-03-03 00:00:00', $opensAt->setTimezone(new DateTimeZone('Asia/Kolkata'))->format('Y-m-d H:i:s'));
+        self::assertSame('2026-03-02 18:30:00', $opensAt->setTimezone($utc)->format('Y-m-d H:i:s'));
+    }
+
+    public function testUnlockAtIsNullForNonTimedRules(): void
+    {
+        $utc = new DateTimeZone('UTC');
+        $created = new DateTimeImmutable('2026-01-01', $utc);
+        $m = new Module(1, 10, 1, 'M1', 'd', true, ModuleReleaseRule::SEQUENTIAL, null, $created, $created);
+
+        self::assertNull((new ModuleReleasePolicy())->unlockAt($m, $created));
+    }
+
+    private function item(int $contentId, int $moduleId): ContentItem
+    {
+        $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+
+        return new ContentItem($contentId, $moduleId, 1, ContentItemType::TEXT_LESSON, 'T' . $contentId, 'body', null, null, null, null, true, ContentCompletionRule::MARK_COMPLETE, $now, $now);
+    }
 }

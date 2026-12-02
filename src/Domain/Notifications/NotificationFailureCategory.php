@@ -50,4 +50,27 @@ final class NotificationFailureCategory
     {
         return in_array($category, self::retryable(), true);
     }
+
+    /**
+     * Maps a provider adapter exception to a failure category. Adapters signal intent through
+     * wording (timeout, rate limit, network/connection, permanent, invalid recipient).
+     */
+    public static function fromProviderException(\Throwable $exception): string
+    {
+        $msg = strtolower($exception->getMessage());
+        if (str_contains($msg, 'timeout') || str_contains($exception::class, 'Timeout')) {
+            return self::TIMEOUT;
+        }
+        if (str_contains($msg, 'rate') || str_contains($msg, '429')) {
+            return self::RATE_LIMITED;
+        }
+        if (str_contains($msg, 'network') || str_contains($msg, 'connection')) {
+            return self::NETWORK;
+        }
+        if (str_contains($msg, 'permanent') || str_contains($msg, 'invalid recipient')) {
+            return self::PROVIDER_PERMANENT;
+        }
+
+        return self::PROVIDER_TRANSIENT;
+    }
 }

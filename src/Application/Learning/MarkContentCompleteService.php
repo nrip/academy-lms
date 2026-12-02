@@ -83,8 +83,8 @@ final class MarkContentCompleteService
         foreach ($this->progress->listByEnrolmentId($enrolmentId) as $row) {
             $progressMap[$row->contentId] = $row;
         }
-        if (!$this->releasePolicy->isContentAccessible($target, $modules, $items, $progressMap)) {
-            throw new ConflictException('This content is locked until prior mandatory items are completed.');
+        if (!$this->releasePolicy->isContentAccessible($target, $modules, $items, $progressMap, $enrolment->activatedAt)) {
+            throw new ConflictException('This content is locked until prior mandatory items are completed or its release date arrives.');
         }
 
         $existing = $progressMap[$contentId] ?? null;

@@ -135,6 +135,44 @@ return static function (
         throw new InvalidArgumentException('Recording/local email adapters are not permitted in this environment.');
     }
 
+    // WhatsApp (official Business Platform) and optional SMS/WhatsApp copies of transactional notices.
+    $whatsappAdapter = strtolower(trim($string('NOTIFICATION_WHATSAPP_ADAPTER', '')));
+    if ($whatsappAdapter === '') {
+        $whatsappAdapter = $capability->defaultSmsAdapter();
+    }
+    if (!in_array($whatsappAdapter, ['unavailable', 'recording', 'meta_cloud'], true)) {
+        throw new InvalidArgumentException('NOTIFICATION_WHATSAPP_ADAPTER must be unavailable, recording or meta_cloud.');
+    }
+    if ($capability->isProductionLike() && $whatsappAdapter === 'recording') {
+        throw new InvalidArgumentException('Recording WhatsApp adapters are forbidden in staging/production.');
+    }
+    $whatsappToken = $string('WHATSAPP_ACCESS_TOKEN', '');
+    $whatsappPhoneNumberId = $string('WHATSAPP_PHONE_NUMBER_ID', '');
+    if ($whatsappAdapter === 'meta_cloud' && ($whatsappToken === '' || $whatsappPhoneNumberId === '')) {
+        throw new InvalidArgumentException('WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID are required for the meta_cloud adapter.');
+    }
+
+    $transactionalChannelsRaw = strtolower($string('NOTIFICATION_TRANSACTIONAL_CHANNELS', ''));
+    $transactionalChannels = [];
+    foreach (explode(',', $transactionalChannelsRaw) as $candidate) {
+        $candidate = trim($candidate);
+        if ($candidate === '') {
+            continue;
+        }
+        if (!in_array($candidate, ['sms', 'whatsapp'], true)) {
+            throw new InvalidArgumentException('NOTIFICATION_TRANSACTIONAL_CHANNELS may only list sms and whatsapp (email is always on).');
+        }
+        $transactionalChannels[$candidate] = $candidate;
+    }
+    $transactionalChannels = array_values($transactionalChannels);
+    if (in_array('sms', $transactionalChannels, true) && !in_array($smsAdapter, ['recording'], true)) {
+        // No production SMS provider is approved yet (WP01-C); refuse to pretend one is configured.
+        throw new InvalidArgumentException('Transactional SMS needs a real SMS provider adapter; only "recording" exists today.');
+    }
+    if (in_array('whatsapp', $transactionalChannels, true) && $whatsappAdapter === 'unavailable') {
+        throw new InvalidArgumentException('Transactional WhatsApp requires NOTIFICATION_WHATSAPP_ADAPTER to be set.');
+    }
+
     $mailPort = $int('MAIL_PORT', 587);
     $mailEncryption = strtolower(trim($string('MAIL_ENCRYPTION', '')));
     if ($mailEncryption === '') {
@@ -214,6 +252,16 @@ return static function (
             'delivery_key_previous_version' => $deliveryKeyPrevious === '' ? null : max(1, $deliveryKeyVersion - 1),
             'email_adapter' => $emailAdapter,
             'sms_adapter' => $smsAdapter,
+            'whatsapp_adapter' => $whatsappAdapter,
+            'transactional_channels' => $transactionalChannels,
+            'whatsapp' => [
+                'access_token' => $whatsappToken,
+                'phone_number_id' => $whatsappPhoneNumberId,
+                'api_version' => $string('WHATSAPP_API_VERSION', 'v21.0'),
+                'base_url' => $string('WHATSAPP_API_BASE_URL', 'https://graph.facebook.com'),
+                'timeout_seconds' => max(1, $int('WHATSAPP_TIMEOUT_SECONDS', 10)),
+                'template_language' => $string('WHATSAPP_TEMPLATE_LANGUAGE', 'en'),
+            ],
             'local_mail_path' => $string('NOTIFICATION_LOCAL_MAIL_PATH', 'storage/mail'),
             'mail' => $mailConfig,
         ],

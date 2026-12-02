@@ -135,6 +135,8 @@ return [
         'debug' => $debug,
         'url' => $string('APP_URL', 'http://localhost:8080'),
         'timezone' => $timezone !== '' ? $timezone : 'UTC',
+        // Calendar used to count "course day N" for time-released chapters (day 1 starts at local midnight).
+        'course_day_timezone' => $string('COURSE_DAY_TIMEZONE', 'Asia/Kolkata'),
     ],
     // Single-deployment branding (env-only; PX-BRAND-1). Not multi-tenant.
     // Operators set ACADEMY_* on deploy. MAIL_FROM_NAME should usually match ACADEMY_NAME.
