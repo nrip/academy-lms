@@ -155,7 +155,7 @@ final class PdoCourseAdminScopeAssignmentRepository implements CourseAdminScopeA
             'course_id2' => $courseId,
         ]);
 
-        return array_map(static fn (mixed $id): int => (int) $id, $stmt->fetchAll(PDO::FETCH_COLUMN));
+        return array_values(array_map(static fn (mixed $id): int => (int) $id, $stmt->fetchAll(PDO::FETCH_COLUMN)));
     }
 
     public function revoke(int $scopeAssignmentId, int $revokedByUserId, string $reason, DateTimeImmutable $revokedAt): void

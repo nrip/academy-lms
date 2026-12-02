@@ -113,6 +113,11 @@ final class CourseAdminScopePolicyTest extends TestCase
                 return null;
             }
 
+            public function listActiveAdminUserIdsForCourse(int $courseId, DateTimeImmutable $at): array
+            {
+                return [];
+            }
+
             public function revoke(int $scopeAssignmentId, int $revokedByUserId, string $reason, DateTimeImmutable $revokedAt): void
             {
             }

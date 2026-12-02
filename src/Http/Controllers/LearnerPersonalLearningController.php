@@ -75,7 +75,8 @@ final class LearnerPersonalLearningController
     {
         $enrolmentId = (int) ($args['enrolmentId'] ?? 0);
         $contentId = (int) ($args['contentId'] ?? 0);
-        $body = (string) (($request->getParsedBody() ?? [])['body'] ?? '');
+        $parsed = $request->getParsedBody();
+        $body = is_array($parsed) ? (string) ($parsed['body'] ?? '') : '';
         $redirect = '/learning/enrolments/' . $enrolmentId . '/items/' . $contentId;
 
         try {
@@ -156,7 +157,7 @@ final class LearnerPersonalLearningController
         try {
             $bookmarked = $this->personal->bookmarkForLesson($auth, $enrolmentId, $contentId) !== null;
             $note = $this->personal->noteForLesson($auth, $enrolmentId, $contentId);
-            $noteBody = $note?->body ?? '';
+            $noteBody = $note->body ?? '';
         } catch (AuthorizationException) {
             // Permissions may be missing in edge cases; form still renders.
         }

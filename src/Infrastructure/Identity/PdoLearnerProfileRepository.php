@@ -89,7 +89,7 @@ final class PdoLearnerProfileRepository implements LearnerProfileRepository
             $this->insertStub($userId, $now);
         } catch (\PDOException $exception) {
             // Concurrent first open of /profile for the same user.
-            if ((int) $exception->errorInfo[1] !== 1062) {
+            if ((int) ($exception->errorInfo[1] ?? 0) !== 1062) {
                 throw $exception;
             }
         }

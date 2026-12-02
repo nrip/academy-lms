@@ -79,7 +79,7 @@ final class PdoLearningQuestionRepository implements LearningQuestionRepository
             'content_id' => $contentId,
         ]);
 
-        return array_map(fn (array $row): LearningQuestion => $this->map($row), $stmt->fetchAll(PDO::FETCH_ASSOC));
+        return array_values(array_map(fn (array $row): LearningQuestion => $this->map($row), $stmt->fetchAll(PDO::FETCH_ASSOC)));
     }
 
     public function listForEnrolment(int $enrolmentId, int $limit = 50): array
@@ -94,7 +94,7 @@ final class PdoLearningQuestionRepository implements LearningQuestionRepository
         );
         $stmt->execute(['enrolment_id' => $enrolmentId]);
 
-        return array_map(fn (array $row): LearningQuestion => $this->map($row), $stmt->fetchAll(PDO::FETCH_ASSOC));
+        return array_values(array_map(fn (array $row): LearningQuestion => $this->map($row), $stmt->fetchAll(PDO::FETCH_ASSOC)));
     }
 
     public function listOpenForCourses(array $courseIds, int $limit = 50): array
@@ -176,7 +176,7 @@ final class PdoLearningQuestionRepository implements LearningQuestionRepository
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
 
-        return array_map(fn (array $row): LearningQuestion => $this->map($row), $stmt->fetchAll(PDO::FETCH_ASSOC));
+        return array_values(array_map(fn (array $row): LearningQuestion => $this->map($row), $stmt->fetchAll(PDO::FETCH_ASSOC)));
     }
 
     /**

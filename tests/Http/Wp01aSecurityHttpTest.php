@@ -33,6 +33,12 @@ final class Wp01aSecurityHttpTest extends TestCase
         $this->csrfCookieName = $cookies['csrf_name'];
     }
 
+    protected function tearDown(): void
+    {
+        ApplicationFactory::restoreEnv();
+        parent::tearDown();
+    }
+
     public function testObservedMiddlewareOrder(): void
     {
         $request = (new ServerRequest([], [], 'http://localhost/__wp01a/probe', 'GET'))
@@ -195,7 +201,8 @@ final class Wp01aSecurityHttpTest extends TestCase
 
     public function testProbeRoutesReturn404InProduction(): void
     {
-        $request = (new ServerRequest([], [], 'http://localhost/__wp01a/probe', 'GET'))
+        // Production forces HTTPS, so a plain-HTTP probe would be redirected (301) before routing.
+        $request = (new ServerRequest([], [], 'https://localhost/__wp01a/probe', 'GET'))
             ->withHeader('Accept', 'application/json');
 
         $response = ApplicationFactory::handle($request, 'production');
