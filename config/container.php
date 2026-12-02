@@ -69,6 +69,7 @@ use Academy\Application\Learning\LearningQuestionQueryService;
 use Academy\Application\Learning\MarkContentCompleteService;
 use Academy\Application\Learning\RespondToLearningQuestionService;
 use Academy\Application\Notifications\AcademyEmailLayout;
+use Academy\Application\Notifications\AdditionalChannelDeliveryService;
 use Academy\Application\Notifications\AdminNotificationQueryService;
 use Academy\Application\Notifications\AdminNotificationRetryService;
 use Academy\Application\Notifications\DeliveryFinaliser;
@@ -78,6 +79,7 @@ use Academy\Application\Notifications\NotificationCapability;
 use Academy\Application\Notifications\NotificationContextResolver;
 use Academy\Application\Notifications\NotificationRecipientResolver;
 use Academy\Application\Notifications\NotificationTemplateRenderer;
+use Academy\Application\Notifications\ShortMessageTemplateRegistry;
 use Academy\Application\Notifications\TransactionalNotificationDeliveryWorker;
 use Academy\Application\Notifications\TransactionalNotificationTemplateRegistry;
 use Academy\Application\Ops\DemoPrepareService;
@@ -187,6 +189,7 @@ use Academy\Domain\Notifications\InAppNotificationRepository;
 use Academy\Domain\Notifications\NotificationDeliveryRepository;
 use Academy\Domain\Notifications\NotificationRetryPolicy;
 use Academy\Domain\Notifications\SmsOtpDeliveryPort;
+use Academy\Domain\Notifications\WhatsappDeliveryPort;
 use Academy\Domain\Outbox\OutboxRepository;
 use Academy\Domain\Outbox\OutboxTransport;
 use Academy\Domain\Outbox\OutboxWriter;
@@ -316,15 +319,18 @@ use Academy\Infrastructure\Learning\PdoLearningQuestionRepository;
 use Academy\Infrastructure\Learning\PdoLearningQuestionResponseRepository;
 use Academy\Infrastructure\Logging\LoggerFactory;
 use Academy\Infrastructure\Notifications\LocalFileEmailAdapter;
+use Academy\Infrastructure\Notifications\MetaCloudWhatsappAdapter;
 use Academy\Infrastructure\Notifications\NotificationKeyMaterial;
 use Academy\Infrastructure\Notifications\PdoInAppNotificationRepository;
 use Academy\Infrastructure\Notifications\PdoNotificationDeliveryRepository;
 use Academy\Infrastructure\Notifications\RecordingEmailAdapter;
 use Academy\Infrastructure\Notifications\RecordingSmsAdapter;
+use Academy\Infrastructure\Notifications\RecordingWhatsappAdapter;
 use Academy\Infrastructure\Notifications\SealedSecretBox;
 use Academy\Infrastructure\Notifications\SmtpEmailAdapter;
 use Academy\Infrastructure\Notifications\UnavailableEmailAdapter;
 use Academy\Infrastructure\Notifications\UnavailableSmsAdapter;
+use Academy\Infrastructure\Notifications\UnavailableWhatsappAdapter;
 use Academy\Infrastructure\Outbox\InMemoryOutboxTransport;
 use Academy\Infrastructure\Outbox\PdoOutboxRepository;
 use Academy\Infrastructure\Outbox\UnconfiguredOutboxTransport;
@@ -945,7 +951,15 @@ return static function (): ContainerInterface {
             $c->get(ConnectionFactory::class),
         ),
         PlayerAccessPolicy::class => static fn (): PlayerAccessPolicy => new PlayerAccessPolicy(),
-        ModuleReleasePolicy::class => static fn (): ModuleReleasePolicy => new ModuleReleasePolicy(),
+        ModuleReleasePolicy::class => static function (ContainerInterface $c): ModuleReleasePolicy {
+            /** @var array<string, mixed> $app */
+            $app = $c->get('config.app');
+            $zone = is_string($app['course_day_timezone'] ?? null) && $app['course_day_timezone'] !== ''
+                ? $app['course_day_timezone']
+                : 'Asia/Kolkata';
+
+            return new ModuleReleasePolicy(new \DateTimeZone($zone));
+        },
         LearnerPlayerQueryService::class => static fn (ContainerInterface $c): LearnerPlayerQueryService => new LearnerPlayerQueryService(
             $c->get(AuthorizationService::class),
             $c->get(EnrolmentRepository::class),
@@ -1797,6 +1811,27 @@ return static function (): ContainerInterface {
                 default => new UnavailableSmsAdapter(),
             };
         },
+        RecordingWhatsappAdapter::class => static fn (): RecordingWhatsappAdapter => new RecordingWhatsappAdapter(),
+        WhatsappDeliveryPort::class => static function (ContainerInterface $c): WhatsappDeliveryPort {
+            /** @var array{notifications: array{
+             *   whatsapp_adapter: string,
+             *   whatsapp: array{access_token: string, phone_number_id: string, api_version: string, base_url: string, timeout_seconds: int, template_language: string}
+             * }} $security */
+            $security = $c->get('config.security');
+
+            return match ($security['notifications']['whatsapp_adapter']) {
+                'recording' => $c->get(RecordingWhatsappAdapter::class),
+                'meta_cloud' => new MetaCloudWhatsappAdapter(
+                    $security['notifications']['whatsapp']['access_token'],
+                    $security['notifications']['whatsapp']['phone_number_id'],
+                    $security['notifications']['whatsapp']['api_version'],
+                    $security['notifications']['whatsapp']['base_url'],
+                    $security['notifications']['whatsapp']['timeout_seconds'],
+                ),
+                default => new UnavailableWhatsappAdapter(),
+            };
+        },
+        ShortMessageTemplateRegistry::class => static fn (): ShortMessageTemplateRegistry => new ShortMessageTemplateRegistry(),
         NotificationCapability::class => static function (ContainerInterface $c): NotificationCapability {
             /** @var array{notifications: array{email_adapter: string, sms_adapter: string}} $security */
             $security = $c->get('config.security');
@@ -1915,6 +1950,33 @@ return static function (): ContainerInterface {
             $c->get(TransactionManager::class),
             $c->get(AuditService::class),
         ),
+        AdditionalChannelDeliveryService::class => static function (ContainerInterface $c): ?AdditionalChannelDeliveryService {
+            /** @var array{
+             *   outbox: array{lease_seconds: int},
+             *   notifications: array{transactional_channels: list<string>, whatsapp: array{template_language: string}}
+             * } $security */
+            $security = $c->get('config.security');
+            $channels = $security['notifications']['transactional_channels'];
+            if ($channels === []) {
+                return null;
+            }
+
+            return new AdditionalChannelDeliveryService(
+                $channels,
+                $c->get(ShortMessageTemplateRegistry::class),
+                $c->get(NotificationRecipientResolver::class),
+                $c->get(NotificationTemplateRenderer::class),
+                $c->get(NotificationDeliveryRepository::class),
+                $c->get(SmsOtpDeliveryPort::class),
+                $c->get(WhatsappDeliveryPort::class),
+                $c->get(NotificationRetryPolicy::class),
+                $c->get(TransactionManager::class),
+                $c->get(AuditService::class),
+                $c->get(LoggerInterface::class),
+                $security['outbox']['lease_seconds'],
+                $security['notifications']['whatsapp']['template_language'],
+            );
+        },
         TransactionalNotificationDeliveryWorker::class => static function (ContainerInterface $c): TransactionalNotificationDeliveryWorker {
             /** @var array{outbox: array{lease_seconds: int}} $security */
             $security = $c->get('config.security');
@@ -1933,6 +1995,7 @@ return static function (): ContainerInterface {
                 $c->get(LoggerInterface::class),
                 $c->get(InAppNotificationRepository::class),
                 $security['outbox']['lease_seconds'],
+                $c->get(AdditionalChannelDeliveryService::class),
             );
         },
         IdentityNotificationDeliveryWorker::class => static function (ContainerInterface $c): IdentityNotificationDeliveryWorker {

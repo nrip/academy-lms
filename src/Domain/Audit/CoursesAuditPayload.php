@@ -79,6 +79,7 @@ final class CoursesAuditPayload implements AuditPayload
             'description',
             'mandatory_flag',
             'release_rule',
+            'release_day',
             'prerequisite_module_id',
             'content_id',
             'content_type',

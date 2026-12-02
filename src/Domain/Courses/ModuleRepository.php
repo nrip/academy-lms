@@ -21,6 +21,7 @@ interface ModuleRepository
      *   description: string,
      *   mandatory_flag: bool,
      *   release_rule: string,
+     *   release_day?: ?int,
      *   prerequisite_module_id: ?int
      * } $data
      */
@@ -32,6 +33,7 @@ interface ModuleRepository
      *   description: string,
      *   mandatory_flag: bool,
      *   release_rule: string,
+     *   release_day?: ?int,
      *   prerequisite_module_id: ?int
      * } $data
      */

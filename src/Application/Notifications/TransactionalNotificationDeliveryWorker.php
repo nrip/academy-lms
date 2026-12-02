@@ -11,6 +11,8 @@ use Academy\Domain\Notifications\EmailDeliveryMessage;
 use Academy\Domain\Notifications\EmailDeliveryPort;
 use Academy\Domain\Notifications\InAppNotificationRepository;
 use Academy\Domain\Notifications\LearnerInboxCopy;
+use Academy\Domain\Notifications\NotificationChannel;
+use Academy\Domain\Notifications\NotificationDelivery;
 use Academy\Domain\Notifications\NotificationDeliveryRepository;
 use Academy\Domain\Notifications\NotificationDeliveryStatus;
 use Academy\Domain\Notifications\NotificationFailureCategory;
@@ -42,6 +44,7 @@ final class TransactionalNotificationDeliveryWorker
         private readonly LoggerInterface $logger,
         private readonly InAppNotificationRepository $inbox,
         private readonly int $leaseSeconds,
+        private readonly ?AdditionalChannelDeliveryService $additionalChannels = null,
     ) {
     }
 
@@ -99,6 +102,12 @@ final class TransactionalNotificationDeliveryWorker
                 continue;
             }
             try {
+                if ($delivery->channel !== NotificationChannel::EMAIL) {
+                    if ($this->processAdditionalChannelRetry($message, $delivery, $workerId)) {
+                        ++$processed;
+                    }
+                    continue;
+                }
                 if ($this->processDeliveryRetry($message, $delivery->notificationDeliveryId, $workerId)) {
                     ++$processed;
                 }
@@ -111,6 +120,30 @@ final class TransactionalNotificationDeliveryWorker
         }
 
         return $processed;
+    }
+
+    private function processAdditionalChannelRetry(
+        OutboxMessage $message,
+        NotificationDelivery $delivery,
+        string $workerId,
+    ): bool {
+        if ($this->additionalChannels === null) {
+            return false;
+        }
+
+        try {
+            $context = $this->contextResolver->resolve($message);
+        } catch (DomainRuleException $exception) {
+            $this->deliveries->markDeadFromPrep(
+                $delivery->notificationDeliveryId,
+                $this->mapPrepFailure($exception->getMessage()),
+                new \DateTimeImmutable('now', new \DateTimeZone('UTC')),
+            );
+
+            return true;
+        }
+
+        return $this->additionalChannels->retry($delivery, $message, $context, $workerId);
     }
 
     private function processDeliveryRetry(OutboxMessage $message, int $deliveryId, string $workerId): bool
@@ -329,6 +362,9 @@ final class TransactionalNotificationDeliveryWorker
                 $category,
             );
         }
+
+        // SMS / WhatsApp copies are best-effort and independent of the email outcome.
+        $this->additionalChannels?->dispatch($message, $context, $workerId);
 
         $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
         $delivery = $this->deliveries->ensurePending(
@@ -692,22 +728,7 @@ final class TransactionalNotificationDeliveryWorker
 
     private function classifyProviderException(Throwable $exception): string
     {
-        $class = $exception::class;
-        $msg = strtolower($exception->getMessage());
-        if (str_contains($msg, 'timeout') || str_contains($class, 'Timeout')) {
-            return NotificationFailureCategory::TIMEOUT;
-        }
-        if (str_contains($msg, 'rate') || str_contains($msg, '429')) {
-            return NotificationFailureCategory::RATE_LIMITED;
-        }
-        if (str_contains($msg, 'network') || str_contains($msg, 'connection')) {
-            return NotificationFailureCategory::NETWORK;
-        }
-        if (str_contains($msg, 'permanent') || str_contains($msg, 'invalid recipient')) {
-            return NotificationFailureCategory::PROVIDER_PERMANENT;
-        }
-
-        return NotificationFailureCategory::PROVIDER_TRANSIENT;
+        return NotificationFailureCategory::fromProviderException($exception);
     }
 
     private function newLeaseToken(): string

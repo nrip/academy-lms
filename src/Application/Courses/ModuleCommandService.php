@@ -46,6 +46,7 @@ final class ModuleCommandService
                 'description' => $fields['description'],
                 'mandatory_flag' => $fields['mandatory_flag'],
                 'release_rule' => $fields['release_rule'],
+                'release_day' => $fields['release_day'],
                 'prerequisite_module_id' => $fields['prerequisite_module_id'],
             ]);
 
@@ -59,6 +60,7 @@ final class ModuleCommandService
                         'version_id' => $versionId,
                         'title' => $fields['title'],
                         'release_rule' => $fields['release_rule'],
+                        'release_day' => $fields['release_day'],
                         'mandatory_flag' => $fields['mandatory_flag'] ? 1 : 0,
                     ],
                 ),
@@ -109,12 +111,14 @@ final class ModuleCommandService
                         'module_id' => $before->moduleId,
                         'title' => $before->title,
                         'release_rule' => $before->releaseRule,
+                        'release_day' => $before->releaseDay,
                         'mandatory_flag' => $before->mandatoryFlag ? 1 : 0,
                     ],
                     next: [
                         'module_id' => $moduleId,
                         'title' => $fields['title'],
                         'release_rule' => $fields['release_rule'],
+                        'release_day' => $fields['release_day'],
                         'mandatory_flag' => $fields['mandatory_flag'] ? 1 : 0,
                     ],
                 ),
@@ -186,6 +190,7 @@ final class ModuleCommandService
      *   description: string,
      *   mandatory_flag: bool,
      *   release_rule: string,
+     *   release_day: ?int,
      *   prerequisite_module_id: ?int
      * }
      */
@@ -209,9 +214,14 @@ final class ModuleCommandService
             || $input['mandatory_flag'] === 1
         );
 
+        $releaseDay = ModuleReleaseRule::normalizeReleaseDay($releaseRule, $input['release_day'] ?? null);
+
         $prerequisiteId = null;
         $prereqRaw = $input['prerequisite_module_id'] ?? null;
-        if ($prereqRaw !== null && $prereqRaw !== '') {
+        if ($releaseRule === ModuleReleaseRule::DAYS_AFTER_START) {
+            // A date-driven chapter opens on its day regardless of other chapters; no prerequisite applies.
+            $prerequisiteId = null;
+        } elseif ($prereqRaw !== null && $prereqRaw !== '') {
             $prerequisiteId = (int) $prereqRaw;
             if ($prerequisiteId < 1) {
                 throw new ValidationException('Prerequisite module is invalid.');
@@ -239,6 +249,7 @@ final class ModuleCommandService
             'description' => $description,
             'mandatory_flag' => $mandatory,
             'release_rule' => $releaseRule,
+            'release_day' => $releaseDay,
             'prerequisite_module_id' => $prerequisiteId,
         ];
     }

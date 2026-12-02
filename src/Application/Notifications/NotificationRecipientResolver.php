@@ -66,6 +66,41 @@ final class NotificationRecipientResolver
         ];
     }
 
+    /**
+     * Resolves a verified mobile number for SMS / WhatsApp from authoritative account data.
+     *
+     * @return array{e164: string, recipient_hash: string, recipient_masked: string}
+     */
+    public function resolveVerifiedMobile(int $userId): array
+    {
+        $user = $this->users->findById($userId);
+        if ($user === null) {
+            throw new DomainRuleException(NotificationFailureCategory::ACCOUNT_DELETED);
+        }
+
+        $status = (string) $user['account_status'];
+        if ($status === AccountStatus::SUSPENDED) {
+            throw new DomainRuleException(NotificationFailureCategory::ACCOUNT_SUSPENDED);
+        }
+        if ($status !== AccountStatus::ACTIVE) {
+            throw new DomainRuleException(NotificationFailureCategory::MISSING_VERIFICATION);
+        }
+        if ($user['mobile_verified_at'] === null || $user['mobile_verified_at'] === '') {
+            throw new DomainRuleException(NotificationFailureCategory::MISSING_VERIFICATION);
+        }
+
+        $e164 = trim((string) $user['mobile_e164']);
+        if (preg_match('/^\+[1-9]\d{7,14}$/', $e164) !== 1) {
+            throw new DomainRuleException(NotificationFailureCategory::INVALID_RECIPIENT);
+        }
+
+        return [
+            'e164' => $e164,
+            'recipient_hash' => hash_hmac('sha256', 'mobile:' . $e164, $this->recipientHashPepper),
+            'recipient_masked' => substr($e164, 0, 3) . str_repeat('*', max(0, strlen($e164) - 5)) . substr($e164, -2),
+        ];
+    }
+
     private function maskEmail(string $email): string
     {
         $parts = explode('@', strtolower($email), 2);

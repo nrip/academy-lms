@@ -116,6 +116,7 @@ final class CloneCourseVersionService
                     'description' => $module->description,
                     'mandatory_flag' => $module->mandatoryFlag,
                     'release_rule' => $module->releaseRule,
+                    'release_day' => $module->releaseDay,
                     'prerequisite_module_id' => $prereq,
                 ]);
                 $moduleMap[$module->moduleId] = $newModuleId;
@@ -133,6 +134,7 @@ final class CloneCourseVersionService
                     'description' => $module->description,
                     'mandatory_flag' => $module->mandatoryFlag,
                     'release_rule' => $module->releaseRule,
+                    'release_day' => $module->releaseDay,
                     'prerequisite_module_id' => $newPrereq,
                 ]);
             }

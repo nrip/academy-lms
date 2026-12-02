@@ -203,7 +203,18 @@ ob_start();
                 <?php endif; ?>
             </div>
             <?php if (!$moduleView->unlocked): ?>
-                <p class="small text-muted mb-2"><?= $e->html('Finish the previous chapter to unlock these lessons.') ?></p>
+                <?php if ($moduleView->unlocksAt !== null && $moduleView->module->releaseDay !== null): ?>
+                    <p class="small text-muted mb-2">
+                        <?= $e->html(
+                            'Opens on ' . $moduleView->unlocksAt->setTimezone($india)->format('j M Y')
+                            . ' (day ' . (string) $moduleView->module->releaseDay . ' of your course).',
+                        ) ?>
+                    </p>
+                <?php elseif ($moduleView->module->releaseRule === 'days_after_start'): ?>
+                    <p class="small text-muted mb-2"><?= $e->html('This chapter opens on a scheduled day once your course has started.') ?></p>
+                <?php else: ?>
+                    <p class="small text-muted mb-2"><?= $e->html('Finish the previous chapter to unlock these lessons.') ?></p>
+                <?php endif; ?>
             <?php endif; ?>
             <?php if ($moduleView->module->description !== ''): ?>
                 <p class="text-muted small"><?= $e->html($moduleView->module->description) ?></p>

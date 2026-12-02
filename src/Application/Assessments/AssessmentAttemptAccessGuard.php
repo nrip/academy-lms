@@ -77,8 +77,8 @@ final class AssessmentAttemptAccessGuard
         foreach ($this->progress->listByEnrolmentId($enrolmentId) as $row) {
             $progressMap[$row->contentId] = $row;
         }
-        if (!$this->releasePolicy->isContentAccessible($content, $modules, $items, $progressMap)) {
-            throw new ConflictException('This assessment is locked until prior mandatory items are completed.');
+        if (!$this->releasePolicy->isContentAccessible($content, $modules, $items, $progressMap, $enrolment->activatedAt)) {
+            throw new ConflictException('This assessment is locked until prior mandatory items are completed or its release date arrives.');
         }
 
         return [

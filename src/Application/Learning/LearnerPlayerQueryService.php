@@ -82,7 +82,14 @@ final class LearnerPlayerQueryService
 
         foreach ($modules as $module) {
             $unlocked = $contentAccessible
-                && $this->releasePolicy->isModuleUnlocked($module, $modules, $items, $progressByContentId);
+                && $this->releasePolicy->isModuleUnlocked(
+                    $module,
+                    $modules,
+                    $items,
+                    $progressByContentId,
+                    $enrolment->activatedAt,
+                );
+            $unlocksAt = $this->releasePolicy->unlockAt($module, $enrolment->activatedAt);
             $itemViews = [];
             foreach ($items as $item) {
                 if ($item->moduleId !== $module->moduleId) {
@@ -94,7 +101,13 @@ final class LearnerPlayerQueryService
                     ++$completedCount;
                 }
                 $accessible = $contentAccessible
-                    && $this->releasePolicy->isContentAccessible($item, $modules, $items, $progressByContentId);
+                    && $this->releasePolicy->isContentAccessible(
+                        $item,
+                        $modules,
+                        $items,
+                        $progressByContentId,
+                        $enrolment->activatedAt,
+                    );
                 $itemViews[] = new LearnerPlayerItemView(
                     item: $item,
                     accessible: $accessible,
@@ -104,7 +117,7 @@ final class LearnerPlayerQueryService
                     completed: $completed,
                 );
             }
-            $moduleViews[] = new LearnerPlayerModuleView($module, $unlocked, $itemViews);
+            $moduleViews[] = new LearnerPlayerModuleView($module, $unlocked, $itemViews, $unlocksAt);
         }
 
         return new LearnerPlayerOutlineView(
@@ -152,9 +165,15 @@ final class LearnerPlayerQueryService
         }
 
         $progressByContentId = $this->progressMap($enrolmentId);
-        if (!$this->releasePolicy->isContentAccessible($target, $modules, $items, $progressByContentId)) {
+        if (!$this->releasePolicy->isContentAccessible(
+            $target,
+            $modules,
+            $items,
+            $progressByContentId,
+            $enrolment->activatedAt,
+        )) {
             throw new \Academy\Domain\Exception\ConflictException(
-                'This content is locked until prior mandatory items are completed.',
+                'This content is locked until prior mandatory items are completed or its release date arrives.',
             );
         }
 
