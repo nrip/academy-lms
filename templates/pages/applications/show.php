@@ -15,11 +15,20 @@ $application = $view->application;
 ob_start();
 ?>
 <div class="acad-application-detail">
-    <p class="acad-eyebrow mb-2"><?= $e->html('My application') ?></p>
-    <h1 class="h3 mb-4">
-        <?= $e->html($application->applicationNumber) ?>
-        <span class="badge bg-secondary text-uppercase"><?= $e->html($application->status) ?></span>
-    </h1>
+    <?php
+    $crumbs = [
+        ['label' => 'My learning', 'href' => '/dashboard'],
+        ['label' => 'Application'],
+    ];
+    require dirname(__DIR__, 2) . '/partials/page_nav.php';
+    ?>
+    <header class="acad-page-header mb-4">
+        <p class="acad-eyebrow mb-2"><?= $e->html('My application') ?></p>
+        <h1 class="acad-page-header__title mb-0">
+            <?= $e->html($application->applicationNumber) ?>
+            <span class="badge bg-secondary text-uppercase"><?= $e->html($application->status) ?></span>
+        </h1>
+    </header>
 
     <?php if ($flashOk === 'resubmitted'): ?>
         <div class="alert alert-success" role="status"><?= $e->html('Your corrections have been resubmitted for review.') ?></div>

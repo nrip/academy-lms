@@ -16,11 +16,17 @@ $itemUrl = $outlineUrl . '/items/' . $attempt->contentId;
 ob_start();
 ?>
 <div class="acad-learner-attempt">
-    <p class="mb-2">
-        <a href="<?= $e->attr($itemUrl) ?>"><?= $e->html('← Assessment') ?></a>
-        · <a href="<?= $e->attr($outlineUrl) ?>"><?= $e->html('Outline') ?></a>
-    </p>
-    <h1 class="h3 mb-1"><?= $e->html($view->assessment->title) ?></h1>
+    <?php
+    $crumbs = [
+        ['label' => 'Outline', 'href' => $outlineUrl],
+        ['label' => 'Assessment', 'href' => $itemUrl],
+        ['label' => $view->assessment->title],
+    ];
+    require dirname(__DIR__, 2) . '/partials/page_nav.php';
+    ?>
+    <header class="acad-page-header mb-3">
+        <h1 class="acad-page-header__title mb-1"><?= $e->html($view->assessment->title) ?></h1>
+    </header>
     <p class="text-muted mb-3">
         <?= $e->html('Attempt ' . (string) $attempt->attemptNumber) ?>
         · <?= $e->html(ucfirst(str_replace('_', ' ', $attempt->status))) ?>

@@ -11,20 +11,81 @@ ob_start();
 ?>
 <div class="acad-home">
     <section class="acad-home-hero mb-5">
-        <h1 class="acad-home-hero__title"><?= $e->html($branding->name) ?></h1>
-        <p class="acad-home-hero__lead mb-2">
-            <?= $e->html('Learn from experts in obesity, metabolic health, and related clinical practice.') ?>
-        </p>
-        <p class="text-muted mb-4">
-            <?= $e->html('Structured programmes with clear admission, learning, and certificate pathways.') ?>
-        </p>
-        <div class="d-flex flex-wrap gap-2">
-            <a class="btn btn-primary btn-lg" href="/courses"><?= $e->html('Browse courses') ?></a>
-            <?php if ($branding->supportEmail !== ''): ?>
-                <a class="btn btn-outline-secondary btn-lg" href="mailto:<?= $e->attr($branding->supportEmail) ?>">
-                    <?= $e->html('Contact support') ?>
-                </a>
-            <?php endif; ?>
+        <div class="acad-home-hero__copy">
+            <p class="acad-eyebrow mb-3"><?= $e->html('Continuing medical education') ?></p>
+            <h1 class="acad-home-hero__title"><?= $e->html($branding->name) ?></h1>
+            <p class="acad-home-hero__lead mb-2">
+                <?= $e->html('Certificate programmes in obesity and metabolic health for doctors, nurses, and allied professionals.') ?>
+            </p>
+            <p class="acad-home-hero__support mb-4">
+                <?= $e->html('Clear admission, structured learning, and verifiable certificates — in one portal.') ?>
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-primary btn-lg" href="/courses"><?= $e->html('Browse courses') ?></a>
+                <?php
+                $homeAuthenticated = false;
+                foreach (($navItems ?? []) as $navItem) {
+                    if (($navItem['method'] ?? 'get') === 'post' || ($navItem['label'] ?? '') === 'Logout') {
+                        $homeAuthenticated = true;
+                        break;
+                    }
+                }
+                ?>
+                <?php if (!$homeAuthenticated): ?>
+                    <a class="btn btn-outline-primary btn-lg" href="/login"><?= $e->html('Sign in') ?></a>
+                <?php endif; ?>
+                <?php if ($branding->supportEmail !== ''): ?>
+                    <a class="btn btn-outline-secondary btn-lg" href="mailto:<?= $e->attr($branding->supportEmail) ?>">
+                        <?= $e->html('Contact support') ?>
+                    </a>
+                <?php endif; ?>
+            </div>
+        </div>
+        <div class="acad-home-hero__media">
+            <div
+                id="acad-home-hero-carousel"
+                class="carousel slide acad-home-hero__carousel"
+                data-bs-ride="carousel"
+                data-bs-interval="6500"
+                aria-roledescription="carousel"
+                aria-label="<?= $e->attr('Academy highlights') ?>"
+            >
+                <div class="carousel-indicators">
+                    <button type="button" data-bs-target="#acad-home-hero-carousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="<?= $e->attr('Slide 1') ?>"></button>
+                    <button type="button" data-bs-target="#acad-home-hero-carousel" data-bs-slide-to="1" aria-label="<?= $e->attr('Slide 2') ?>"></button>
+                </div>
+                <div class="carousel-inner">
+                    <div class="carousel-item active">
+                        <img
+                            class="acad-home-hero__img d-block w-100"
+                            src="/assets/brand/home-hero-1.jpg"
+                            alt=""
+                            width="1024"
+                            height="537"
+                            decoding="async"
+                            fetchpriority="high"
+                        >
+                    </div>
+                    <div class="carousel-item">
+                        <img
+                            class="acad-home-hero__img d-block w-100"
+                            src="/assets/brand/home-hero-2.jpg"
+                            alt=""
+                            width="1280"
+                            height="720"
+                            decoding="async"
+                        >
+                    </div>
+                </div>
+                <button class="carousel-control-prev" type="button" data-bs-target="#acad-home-hero-carousel" data-bs-slide="prev">
+                    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                    <span class="visually-hidden"><?= $e->html('Previous') ?></span>
+                </button>
+                <button class="carousel-control-next" type="button" data-bs-target="#acad-home-hero-carousel" data-bs-slide="next">
+                    <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                    <span class="visually-hidden"><?= $e->html('Next') ?></span>
+                </button>
+            </div>
         </div>
     </section>
 

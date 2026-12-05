@@ -38,6 +38,16 @@
   --bs-link-color: var(--acad-teal);
   --bs-link-hover-color: var(--acad-teal-dk);
 
+  /* Bootstrap 5.3 btn-primary reads its own --bs-btn-* vars; retoken them. */
+  --bs-btn-bg: var(--acad-teal);
+  --bs-btn-border-color: var(--acad-teal);
+  --bs-btn-hover-bg: var(--acad-teal-dk);
+  --bs-btn-hover-border-color: var(--acad-teal-dk);
+  --bs-btn-active-bg: var(--acad-teal-dk);
+  --bs-btn-active-border-color: var(--acad-teal-dk);
+  --bs-btn-disabled-bg: var(--acad-teal);
+  --bs-btn-disabled-border-color: var(--acad-teal);
+
   --acad-sp-1: 4px;
   --acad-sp-2: 8px;
   --acad-sp-3: 12px;

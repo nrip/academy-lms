@@ -15,16 +15,20 @@ $versionBase = '/admin/courses/' . $course->courseId . '/versions/' . $version->
 ob_start();
 ?>
 <div class="acad-admin-batch-new">
-    <p class="mb-2">
-        <a href="<?= $e->attr($versionBase) ?>">
-            <?= $e->html('← Course details') ?>
-        </a>
-    </p>
-    <h1 class="h3 mb-1"><?= $e->html('Create batch') ?></h1>
-    <p class="text-muted mb-3">
-        <?= $e->html($course->masterTitle . ' · ' . $version->title) ?>
-        · <?= $e->html('Status will be open for applications') ?>
-    </p>
+    <?php
+    $crumbs = [
+        ['label' => 'Course details', 'href' => $versionBase],
+        ['label' => 'Create batch'],
+    ];
+    require dirname(__DIR__, 3) . '/partials/page_nav.php';
+    ?>
+    <header class="acad-page-header mb-3">
+        <h1 class="acad-page-header__title mb-1"><?= $e->html('Create batch') ?></h1>
+        <p class="acad-page-header__lead mb-0">
+            <?= $e->html($course->masterTitle . ' · ' . $version->title) ?>
+            · <?= $e->html('Status will be open for applications') ?>
+        </p>
+    </header>
     <?php if ($error !== null): ?>
         <div class="alert alert-danger"><?= $e->html($error) ?></div>
     <?php endif; ?>

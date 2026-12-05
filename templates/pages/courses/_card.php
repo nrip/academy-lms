@@ -27,7 +27,11 @@ $initial = mb_strtoupper(mb_substr($version->title, 0, 1));
                 &middot; <?= $e->html($version->certificateType) ?>
             <?php endif; ?>
         </p>
-        <h2 class="acad-course-card__title h5"><?= $e->html($version->title) ?></h2>
+        <h2 class="acad-course-card__title h5">
+            <a class="acad-course-card__title-link" href="/courses/<?= $e->attr($course->slug) ?>">
+                <?= $e->html($version->title) ?>
+            </a>
+        </h2>
         <p class="acad-course-card__audience"><?= $e->html($version->intendedAudience) ?></p>
         <?php if ($nextBatchName !== null): ?>
             <p class="acad-course-card__intake small mb-2"><?= $e->html('Next intake: ' . $nextBatchName) ?></p>
@@ -41,9 +45,12 @@ $initial = mb_strtoupper(mb_substr($version->title, 0, 1));
             </span>
             <span class="text-muted small"><?= $e->html('GST inclusive') ?></span>
         </p>
-        <div class="acad-course-card__actions mt-auto">
+        <div class="acad-course-card__actions">
             <a class="btn btn-primary" href="/courses/<?= $e->attr($course->slug) ?>">
-                <?= $e->html('View course') ?>
+                <?= $e->html('View details') ?>
+            </a>
+            <a class="btn btn-outline-primary" href="/courses/<?= $e->attr($course->slug) ?>#batches">
+                <?= $e->html('Find a batch') ?>
             </a>
         </div>
     </div>

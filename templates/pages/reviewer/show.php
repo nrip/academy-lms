@@ -42,13 +42,19 @@ $flashMessages = [
 ob_start();
 ?>
 <div class="acad-reviewer-detail">
-    <p class="acad-eyebrow mb-2">
-        <a href="/reviewer/applications"><?= $e->html('Reviewer queue') ?></a>
-    </p>
-    <h1 class="h3 mb-2">
-        <?= $e->html($application->applicationNumber) ?>
-        <span class="badge bg-secondary text-uppercase"><?= $e->html($application->status) ?></span>
-    </h1>
+    <?php
+    $crumbs = [
+        ['label' => 'Reviewer queue', 'href' => '/reviewer/applications'],
+        ['label' => $application->applicationNumber],
+    ];
+    require dirname(__DIR__, 2) . '/partials/page_nav.php';
+    ?>
+    <header class="acad-page-header mb-3">
+        <h1 class="acad-page-header__title mb-0">
+            <?= $e->html($application->applicationNumber) ?>
+            <span class="badge bg-secondary text-uppercase"><?= $e->html($application->status) ?></span>
+        </h1>
+    </header>
     <p class="mb-1">
         <strong><?= $e->html('Learner:') ?></strong>
         <?= $e->html($displayName !== '' ? $displayName : '—') ?>

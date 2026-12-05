@@ -37,15 +37,22 @@ while (count($postedOptions) < 4) {
 ob_start();
 ?>
 <div class="acad-admin-question-bank">
-    <p class="mb-2">
-        <a href="/admin/courses/<?= $e->attr((string) $course->courseId) ?>"><?= $e->html('← Course') ?></a>
-    </p>
-    <h1 class="h3 mb-1"><?= $e->html('Question bank') ?></h1>
-    <p class="text-muted mb-3">
-        <?= $e->html($course->masterTitle) ?>
-        · <?= $e->html($bank->title) ?>
-        · <?= $e->html((string) count($questions) . ' question(s)') ?>
-    </p>
+    <?php
+    $crumbs = [
+        ['label' => 'Courses', 'href' => '/admin/courses'],
+        ['label' => $course->masterTitle, 'href' => '/admin/courses/' . $course->courseId],
+        ['label' => 'Question bank'],
+    ];
+    require dirname(__DIR__, 3) . '/partials/page_nav.php';
+    ?>
+    <header class="acad-page-header mb-3">
+        <h1 class="acad-page-header__title mb-1"><?= $e->html('Question bank') ?></h1>
+        <p class="acad-page-header__lead mb-0">
+            <?= $e->html($course->masterTitle) ?>
+            · <?= $e->html($bank->title) ?>
+            · <?= $e->html((string) count($questions) . ' question(s)') ?>
+        </p>
+    </header>
 
     <?php if ($flash !== null): ?>
         <div class="alert alert-success"><?= $e->html($flash) ?></div>

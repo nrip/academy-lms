@@ -40,15 +40,23 @@ $addMandatory = !is_array($postedDocument) || isset($postedDocument['mandatory']
 ob_start();
 ?>
 <div class="acad-admin-admission">
-    <p class="mb-2">
-        <a href="<?= $e->attr($base) ?>"><?= $e->html('← Course details') ?></a>
-    </p>
-    <h1 class="h3 mb-1"><?= $e->html('Eligibility and documents') ?></h1>
-    <p class="text-muted mb-3">
-        <?= $e->html($course->masterTitle) ?>
-        · <?= $e->html('Edition ' . (string) $version->versionNumber) ?>
-        · <?= $e->html($version->isLocked() ? 'Published — cannot be changed' : 'Draft (editable)') ?>
-    </p>
+    <?php
+    $crumbs = [
+        ['label' => 'Courses', 'href' => '/admin/courses'],
+        ['label' => $course->masterTitle, 'href' => '/admin/courses/' . $course->courseId],
+        ['label' => 'Edition ' . (string) $version->versionNumber, 'href' => $base],
+        ['label' => 'Eligibility and documents'],
+    ];
+    require dirname(__DIR__, 3) . '/partials/page_nav.php';
+    ?>
+    <header class="acad-page-header mb-3">
+        <h1 class="acad-page-header__title mb-1"><?= $e->html('Eligibility and documents') ?></h1>
+        <p class="acad-page-header__lead mb-0">
+            <?= $e->html($course->masterTitle) ?>
+            · <?= $e->html('Edition ' . (string) $version->versionNumber) ?>
+            · <?= $e->html($version->isLocked() ? 'Published — cannot be changed' : 'Draft (editable)') ?>
+        </p>
+    </header>
     <nav class="acad-author-steps mb-3" aria-label="Course setup">
         <a class="acad-author-steps__item" href="<?= $e->attr($base) ?>"><?= $e->html('1. Course details') ?></a>
         <a class="acad-author-steps__item" href="<?= $e->attr($base) ?>/curriculum"><?= $e->html('2. Chapters & lessons') ?></a>

@@ -11,16 +11,16 @@ declare(strict_types=1);
 
 ob_start();
 ?>
-<div class="acad-login mx-auto" style="max-width: 28rem;">
+<div class="acad-login mx-auto">
     <p class="acad-eyebrow mb-2"><?= $e->html($branding->name) ?></p>
-    <h1 class="h3 mb-3"><?= $e->html('Sign in') ?></h1>
+    <h1 class="acad-login__title h3 mb-3"><?= $e->html('Sign in') ?></h1>
     <p class="text-muted mb-4"><?= $e->html('Sign in with your academy account to continue.') ?></p>
 
     <?php if ($error !== null && $error !== ''): ?>
         <div class="alert alert-danger" role="alert"><?= $e->html($error) ?></div>
     <?php endif; ?>
 
-    <form method="post" action="/login" class="card card-body shadow-sm">
+    <form method="post" action="/login" class="acad-login__panel">
         <input type="hidden" name="_csrf" value="<?= $e->attr($csrf) ?>">
         <?php if (isset($return_to) && is_string($return_to) && $return_to !== ''): ?>
             <input type="hidden" name="return_to" value="<?= $e->attr($return_to) ?>">

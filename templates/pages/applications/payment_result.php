@@ -19,6 +19,14 @@ $paymentStatusLabel = $paymentStatusLabel ?? null;
 ob_start();
 ?>
 <div class="acad-payment-result">
+    <?php
+    $crumbs = [
+        ['label' => 'My learning', 'href' => '/dashboard'],
+        ['label' => 'Application', 'href' => '/applications/' . $application->applicationId],
+        ['label' => 'Payment status'],
+    ];
+    require dirname(__DIR__, 2) . '/partials/page_nav.php';
+    ?>
     <p class="acad-eyebrow mb-2"><?= $e->html('Payment status') ?></p>
     <h1 class="h3 mb-3"><?= $e->html($view->statusHeadline) ?></h1>
     <p class="text-muted"><?= $e->html('Application ' . $application->applicationNumber) ?></p>
@@ -81,7 +89,7 @@ ob_start();
     <p class="mt-4 mb-0">
         <a href="/dashboard"><?= $e->html('Go to My Applications') ?></a>
         ·
-        <a href="/applications/<?= $e->attr($application->applicationId) ?>"><?= $e->html('Back to application') ?></a>
+        <a href="/applications/<?= $e->attr($application->applicationId) ?>" class="acad-page-nav__link"><?= $e->html('Back to application') ?></a>
     </p>
 </div>
 <?php

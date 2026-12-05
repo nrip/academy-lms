@@ -13,15 +13,36 @@ $india = new DateTimeZone('Asia/Kolkata');
 ob_start();
 ?>
 <div class="acad-inbox">
-    <p class="mb-2"><a href="/dashboard"><?= $e->html('← My learning') ?></a></p>
-    <p class="acad-eyebrow mb-2"><?= $e->html('Learner') ?></p>
-    <h1 class="h3 mb-2"><?= $e->html('Updates') ?></h1>
-    <p class="text-muted mb-4">
-        <?= $e->html($unread === 0 ? 'No unread updates.' : ($unread === 1 ? '1 unread update.' : $unread . ' unread updates.')) ?>
-    </p>
+    <?php
+    $crumbs = [
+        ['label' => 'My learning', 'href' => '/dashboard'],
+        ['label' => 'Updates'],
+    ];
+    require dirname(__DIR__, 2) . '/partials/page_nav.php';
+    ?>
+    <header class="acad-page-header mb-4">
+        <p class="acad-eyebrow mb-2"><?= $e->html('Learner') ?></p>
+        <h1 class="acad-page-header__title"><?= $e->html('Updates') ?></h1>
+        <?php if ($items !== []): ?>
+            <p class="acad-page-header__lead mb-0">
+                <?= $e->html($unread === 0
+                    ? 'You are up to date — no unread messages.'
+                    : ($unread === 1 ? '1 unread message.' : $unread . ' unread messages.')) ?>
+            </p>
+        <?php endif; ?>
+    </header>
 
     <?php if ($items === []): ?>
-        <p class="text-muted mb-0"><?= $e->html('Messages from the academy appear here after they are sent. There is nothing yet.') ?></p>
+        <section class="acad-empty-state" aria-labelledby="inbox-empty-heading">
+            <h2 id="inbox-empty-heading" class="h5 mb-2"><?= $e->html('Your inbox is clear') ?></h2>
+            <p class="mb-3">
+                <?= $e->html('Admission decisions, payment confirmations, and learning reminders will appear here when the academy sends them.') ?>
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-primary" href="/dashboard"><?= $e->html('Back to my learning') ?></a>
+                <a class="btn btn-outline-primary" href="/courses"><?= $e->html('Browse courses') ?></a>
+            </div>
+        </section>
     <?php else: ?>
         <ul class="list-unstyled mb-0">
             <?php foreach ($items as $item): ?>

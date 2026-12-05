@@ -58,16 +58,21 @@ $batchLabel = static function (string $status): string {
 ob_start();
 ?>
 <div class="acad-admin-course-version">
-    <p class="mb-2">
-        <a href="/admin/courses/<?= $e->attr((string) $course->courseId) ?>">
-            <?= $e->html('← ' . $course->masterTitle) ?>
-        </a>
-    </p>
-    <h1 class="h3 mb-1"><?= $e->html($course->masterTitle) ?></h1>
-    <p class="text-muted mb-3">
-        <?= $e->html('Edition ' . (string) $version->versionNumber) ?>
-        · <?= $e->html($version->isPublished() ? 'Published — cannot be changed' : ($version->isLocked() ? 'Locked — cannot be changed' : 'Draft (editable)')) ?>
-    </p>
+    <?php
+    $crumbs = [
+        ['label' => 'Courses', 'href' => '/admin/courses'],
+        ['label' => $course->masterTitle, 'href' => '/admin/courses/' . $course->courseId],
+        ['label' => 'Edition ' . (string) $version->versionNumber],
+    ];
+    require dirname(__DIR__, 3) . '/partials/page_nav.php';
+    ?>
+    <header class="acad-page-header mb-3">
+        <h1 class="acad-page-header__title mb-1"><?= $e->html($course->masterTitle) ?></h1>
+        <p class="acad-page-header__lead mb-0">
+            <?= $e->html('Edition ' . (string) $version->versionNumber) ?>
+            · <?= $e->html($version->isPublished() ? 'Published — cannot be changed' : ($version->isLocked() ? 'Locked — cannot be changed' : 'Draft (editable)')) ?>
+        </p>
+    </header>
     <?php
     $currentStep = 1;
     require dirname(__DIR__, 3) . '/partials/author_steps.php';

@@ -18,6 +18,14 @@ $snapshot = $view->snapshotPreview;
 ob_start();
 ?>
 <div class="acad-payment-checkout">
+    <?php
+    $crumbs = [
+        ['label' => 'My learning', 'href' => '/dashboard'],
+        ['label' => 'Application', 'href' => '/applications/' . $application->applicationId],
+        ['label' => 'Payment'],
+    ];
+    require dirname(__DIR__, 2) . '/partials/page_nav.php';
+    ?>
     <p class="acad-eyebrow mb-2"><?= $e->html('Payment') ?></p>
     <h1 class="h3 mb-3"><?= $e->html('Checkout') ?></h1>
     <p class="text-muted mb-4">
@@ -82,7 +90,7 @@ ob_start();
     <?php endif; ?>
 
     <p class="mt-4 mb-0">
-        <a href="/applications/<?= $e->attr($application->applicationId) ?>"><?= $e->html('Back to application') ?></a>
+        <a href="/applications/<?= $e->attr($application->applicationId) ?>" class="acad-page-nav__link"><?= $e->html('Back to application') ?></a>
     </p>
 </div>
 <?php

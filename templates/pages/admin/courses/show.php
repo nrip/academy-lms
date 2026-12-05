@@ -15,9 +15,17 @@ ob_start();
 $course = $detail->course;
 ?>
 <div class="acad-admin-course-show">
-    <p class="mb-2"><a href="/admin/courses"><?= $e->html('← Courses') ?></a></p>
-    <h1 class="h3 mb-1"><?= $e->html($course->masterTitle) ?></h1>
-    <p class="text-muted"><?= $e->html($course->courseCode) ?></p>
+    <?php
+    $crumbs = [
+        ['label' => 'Courses', 'href' => '/admin/courses'],
+        ['label' => $course->masterTitle],
+    ];
+    require dirname(__DIR__, 3) . '/partials/page_nav.php';
+    ?>
+    <header class="acad-page-header mb-3">
+        <h1 class="acad-page-header__title mb-1"><?= $e->html($course->masterTitle) ?></h1>
+        <p class="acad-page-header__lead mb-0"><?= $e->html($course->courseCode) ?></p>
+    </header>
     <?php if ($error !== null): ?>
         <div class="alert alert-danger"><?= $e->html($error) ?></div>
     <?php endif; ?>

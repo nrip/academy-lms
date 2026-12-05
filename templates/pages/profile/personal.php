@@ -51,8 +51,16 @@ $genders = [
 ob_start();
 ?>
 <div class="acad-profile-form">
-    <p class="acad-eyebrow mb-2"><a href="/profile"><?= $e->html('My profile') ?></a></p>
-    <h1 class="h3 mb-4"><?= $e->html($title) ?></h1>
+    <?php
+    $crumbs = [
+        ['label' => 'My profile', 'href' => '/profile'],
+        ['label' => (string) $title],
+    ];
+    require dirname(__DIR__, 2) . '/partials/page_nav.php';
+    ?>
+    <header class="acad-page-header mb-4">
+        <h1 class="acad-page-header__title mb-0"><?= $e->html($title) ?></h1>
+    </header>
 
     <?php if ($saved): ?>
         <div class="alert alert-success" role="status"><?= $e->html('Your personal details were saved.') ?></div>

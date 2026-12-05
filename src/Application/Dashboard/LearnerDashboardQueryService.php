@@ -13,6 +13,7 @@ use Academy\Domain\Exception\AuthorizationException;
 use Academy\Domain\Exception\ConflictException;
 use Academy\Domain\Exception\DomainRuleException;
 use Academy\Domain\Exception\NotFoundException;
+use Academy\Domain\Identity\LearnerProfile;
 use Academy\Domain\Identity\LearnerProfileRepository;
 use Academy\Domain\Learning\EnrolmentLifecycleStatus;
 use Academy\Domain\Notifications\InAppNotificationRepository;
@@ -238,6 +239,9 @@ final class LearnerDashboardQueryService
             ];
         }
 
+        $profile = $this->learnerProfiles->findByUserId($userId);
+        $greeting = LearnerGreeting::forProfile($profile);
+
         return new LearnerDashboardView(
             $cards,
             $requiredActions,
@@ -246,23 +250,17 @@ final class LearnerDashboardQueryService
             array_slice($upcomingSessions, 0, 5),
             $this->inbox->countUnread($userId),
             $recentUnread,
-            $this->shouldShowProfileWelcome($userId),
+            $this->shouldShowProfileWelcome($profile),
             $certificateSummaries,
             $totalActiveCertificates,
+            $greeting['headline'],
+            $greeting['displayName'],
         );
     }
 
-    private function shouldShowProfileWelcome(int $userId): bool
+    private function shouldShowProfileWelcome(?LearnerProfile $profile): bool
     {
-        $profile = $this->learnerProfiles->findByUserId($userId);
-        if ($profile === null) {
-            return true;
-        }
-
-        $first = $profile->firstName !== null ? trim($profile->firstName) : '';
-        $display = $profile->preferredDisplayName !== null ? trim($profile->preferredDisplayName) : '';
-
-        return $first === '' && $display === '';
+        return LearnerGreeting::displayName($profile) === null;
     }
 
     /**

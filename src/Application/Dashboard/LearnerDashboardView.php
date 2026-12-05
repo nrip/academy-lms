@@ -27,6 +27,8 @@ final class LearnerDashboardView
         public readonly bool $showProfileWelcome = false,
         public readonly array $certificateSummaries = [],
         public readonly int $totalActiveCertificates = 0,
+        public readonly string $greetingHeadline = 'Hello',
+        public readonly ?string $displayName = null,
     ) {
     }
 }

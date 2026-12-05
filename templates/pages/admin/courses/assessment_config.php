@@ -51,15 +51,21 @@ if (is_array($posted) && isset($posted['question_ids']) && is_array($posted['que
 ob_start();
 ?>
 <div class="acad-admin-assessment-config">
-    <p class="mb-2">
-        <a href="<?= $e->attr($curriculumPath) ?>"><?= $e->html('← Curriculum') ?></a>
-    </p>
-    <h1 class="h3 mb-1"><?= $e->html('Assessment configuration') ?></h1>
-    <p class="text-muted mb-3">
-        <?= $e->html($course->masterTitle) ?>
-        · <?= $e->html($contentItem->title) ?>
-        · <?= $e->html($editable ? 'Draft (editable)' : 'Locked (read-only)') ?>
-    </p>
+    <?php
+    $crumbs = [
+        ['label' => 'Curriculum', 'href' => $curriculumPath],
+        ['label' => 'Assessment configuration'],
+    ];
+    require dirname(__DIR__, 3) . '/partials/page_nav.php';
+    ?>
+    <header class="acad-page-header mb-3">
+        <h1 class="acad-page-header__title mb-1"><?= $e->html('Assessment configuration') ?></h1>
+        <p class="acad-page-header__lead mb-0">
+            <?= $e->html($course->masterTitle) ?>
+            · <?= $e->html($contentItem->title) ?>
+            · <?= $e->html($editable ? 'Draft (editable)' : 'Locked (read-only)') ?>
+        </p>
+    </header>
 
     <?php if ($flash !== null): ?>
         <div class="alert alert-success"><?= $e->html($flash) ?></div>

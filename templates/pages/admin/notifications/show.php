@@ -11,8 +11,16 @@ declare(strict_types=1);
 ob_start();
 ?>
 <div class="acad-admin-notification-detail">
-    <p><a href="/admin/notifications"><?= $e->html('← Back to list') ?></a></p>
-    <h1 class="h3 mb-3"><?= $e->html('Delivery #' . $delivery->notificationDeliveryId) ?></h1>
+    <?php
+    $crumbs = [
+        ['label' => 'Notifications', 'href' => '/admin/notifications'],
+        ['label' => 'Delivery #' . $delivery->notificationDeliveryId],
+    ];
+    require dirname(__DIR__, 3) . '/partials/page_nav.php';
+    ?>
+    <header class="acad-page-header mb-3">
+        <h1 class="acad-page-header__title mb-0"><?= $e->html('Delivery #' . $delivery->notificationDeliveryId) ?></h1>
+    </header>
     <?php if ($error !== null): ?>
         <div class="alert alert-warning"><?= $e->html($error) ?></div>
     <?php endif; ?>

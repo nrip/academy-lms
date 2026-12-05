@@ -12,9 +12,18 @@ $india = new DateTimeZone('Asia/Kolkata');
 ob_start();
 ?>
 <div class="acad-course-analytics">
-    <p class="mb-2"><a href="/admin/courses/<?= $e->attr((string) $view->courseId) ?>"><?= $e->html('← Course') ?></a></p>
-    <p class="acad-eyebrow mb-1"><?= $e->html('Insights') ?></p>
-    <h1 class="h3 mb-4"><?= $e->html($view->courseTitle) ?></h1>
+    <?php
+    $crumbs = [
+        ['label' => 'Courses', 'href' => '/admin/courses'],
+        ['label' => $view->courseTitle, 'href' => '/admin/courses/' . $view->courseId],
+        ['label' => 'Insights'],
+    ];
+    require dirname(__DIR__, 3) . '/partials/page_nav.php';
+    ?>
+    <header class="acad-page-header mb-4">
+        <p class="acad-eyebrow mb-1"><?= $e->html('Insights') ?></p>
+        <h1 class="acad-page-header__title mb-0"><?= $e->html($view->courseTitle) ?></h1>
+    </header>
 
     <div class="row g-3 mb-4">
         <div class="col-6 col-md-4 col-lg-3">
