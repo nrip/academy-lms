@@ -66,6 +66,30 @@ final class PostLoginDestinationResolverTest extends TestCase
         );
     }
 
+    public function testBrandHomeForCourseAdminIsAdminCoursesNotLearnerDashboard(): void
+    {
+        $resolver = $this->resolver(['course.view_assigned', 'course.create']);
+        self::assertSame(
+            PostLoginDestinationResolver::COURSE_ADMIN,
+            $resolver->brandHomeHref($this->activeAuth(hasPrivilegedRole: true)),
+        );
+    }
+
+    public function testBrandHomeForGuestIsPublicHome(): void
+    {
+        $resolver = $this->resolver([]);
+        self::assertSame('/', $resolver->brandHomeHref(null));
+    }
+
+    public function testBrandHomeForLearnerIsDashboard(): void
+    {
+        $resolver = $this->resolver(['dashboard.view_own', 'profile.personal.view_own']);
+        self::assertSame(
+            PostLoginDestinationResolver::LEARNER_DASHBOARD,
+            $resolver->brandHomeHref($this->activeAuth()),
+        );
+    }
+
     public function testMultiPermissionFollowsDeterministicPrecedence(): void
     {
         $resolver = $this->resolver([
