@@ -26,12 +26,14 @@ ob_start();
     ];
     require dirname(__DIR__, 2) . '/partials/page_nav.php';
     ?>
-    <p class="acad-eyebrow mb-2"><?= $e->html('Payment') ?></p>
-    <h1 class="h3 mb-3"><?= $e->html('Checkout') ?></h1>
-    <p class="text-muted mb-4">
-        Application <?= $e->html($application->applicationNumber) ?>
-        <span class="badge bg-secondary text-uppercase"><?= $e->html($application->status) ?></span>
-    </p>
+    <header class="acad-page-header mb-4">
+        <p class="acad-eyebrow mb-2"><?= $e->html('Payment') ?></p>
+        <h1 class="acad-page-header__title mb-2"><?= $e->html('Checkout') ?></h1>
+        <p class="acad-page-header__lead mb-0">
+            <?= $e->html('Application ' . $application->applicationNumber) ?>
+            · <span class="acad-pill acad-pill--info text-uppercase"><?= $e->html(str_replace('_', ' ', $application->status)) ?></span>
+        </p>
+    </header>
 
     <?php if ($error !== null && $error !== ''): ?>
         <div class="alert alert-danger" role="alert"><?= $e->html($error) ?></div>
@@ -46,23 +48,23 @@ ob_start();
             <?= $e->html('Payable amount could not be calculated for this application.') ?>
         </div>
     <?php else: ?>
-        <div class="mb-4">
-            <h2 class="h5"><?= $e->html('Payable summary') ?></h2>
-            <dl class="row">
+        <section class="acad-ops-panel mb-4">
+            <h2 class="h5 mb-3"><?= $e->html('Payable summary') ?></h2>
+            <dl class="row mb-3">
                 <dt class="col-sm-4"><?= $e->html('Course fee') ?></dt>
                 <dd class="col-sm-8"><?= $e->html($snapshot->currency . ' ' . PaymentAmountSnapshot::minorToDecimal($snapshot->baseFeeMinor)) ?></dd>
                 <dt class="col-sm-4"><?= $e->html('GST (' . $snapshot->gstRatePercent . '%)') ?></dt>
                 <dd class="col-sm-8"><?= $e->html($snapshot->currency . ' ' . PaymentAmountSnapshot::minorToDecimal($snapshot->gstMinor)) ?></dd>
                 <dt class="col-sm-4"><?= $e->html('Total payable') ?></dt>
-                <dd class="col-sm-8 fw-semibold"><?= $e->html($snapshot->currency . ' ' . PaymentAmountSnapshot::minorToDecimal($snapshot->totalPayableMinor)) ?></dd>
+                <dd class="col-sm-8 fw-semibold fs-5 text-teal"><?= $e->html($snapshot->currency . ' ' . PaymentAmountSnapshot::minorToDecimal($snapshot->totalPayableMinor)) ?></dd>
             </dl>
             <p class="small text-muted mb-0"><?= $e->html('Amounts are fixed from your approved application. Client-supplied amounts are never used.') ?></p>
-        </div>
+        </section>
 
         <?php if ($view->canInitiate): ?>
             <form method="post" action="/applications/<?= $e->attr($application->applicationId) ?>/payments" class="mb-4">
                 <input type="hidden" name="_csrf" value="<?= $e->attr($csrf) ?>">
-                <button type="submit" class="btn btn-primary"><?= $e->html('Pay now') ?></button>
+                <button type="submit" class="btn btn-primary btn-lg"><?= $e->html('Pay now') ?></button>
             </form>
         <?php else: ?>
             <div class="alert alert-info" role="status">
@@ -73,20 +75,24 @@ ob_start();
     <?php endif; ?>
 
     <?php if ($view->attempts !== []): ?>
-        <h2 class="h5 mt-4"><?= $e->html('Previous attempts') ?></h2>
-        <ul class="list-unstyled">
-            <?php foreach ($view->attempts as $attempt): ?>
-                <li class="mb-2">
-                    <a href="/applications/<?= $e->attr($application->applicationId) ?>/payments/<?= $e->attr($attempt->paymentId) ?>">
-                        <?= $e->html($attempt->publicReference) ?>
-                    </a>
-                    <span class="badge bg-light text-dark text-uppercase"><?= $e->html($attempt->status) ?></span>
-                    <?php if (PaymentStatus::isInFlight($attempt->status)): ?>
-                        <span class="text-muted small"><?= $e->html('(in progress)') ?></span>
-                    <?php endif; ?>
-                </li>
-            <?php endforeach; ?>
-        </ul>
+        <section class="acad-ops-panel mt-4">
+            <h2 class="h5 mb-3"><?= $e->html('Previous attempts') ?></h2>
+            <ul class="list-unstyled mb-0">
+                <?php foreach ($view->attempts as $attempt): ?>
+                    <li class="acad-next-step__item mb-3">
+                        <div>
+                            <a href="/applications/<?= $e->attr($application->applicationId) ?>/payments/<?= $e->attr($attempt->paymentId) ?>">
+                                <?= $e->html($attempt->publicReference) ?>
+                            </a>
+                            <?php if (PaymentStatus::isInFlight($attempt->status)): ?>
+                                <div class="small text-muted"><?= $e->html('In progress — confirmation comes from the payment gateway, not this page alone.') ?></div>
+                            <?php endif; ?>
+                        </div>
+                        <span class="acad-pill acad-pill--neutral text-uppercase"><?= $e->html(str_replace('_', ' ', $attempt->status)) ?></span>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </section>
     <?php endif; ?>
 
     <p class="mt-4 mb-0">

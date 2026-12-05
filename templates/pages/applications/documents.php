@@ -17,6 +17,7 @@ $correctionMode = $application->allowsLearnerDocumentCorrection();
 $uploadError = $uploadError ?? null;
 $uploadSuccess = $uploadSuccess ?? null;
 $focusRequirementId = $focusRequirementId ?? null;
+$hasRequirements = $view->requirements !== [];
 
 $statusLabel = static function (string $status): string {
     return match ($status) {
@@ -58,7 +59,12 @@ ob_start();
     ?>
     <header class="acad-page-header mb-4">
         <p class="acad-eyebrow mb-2"><?= $e->html('Application documents') ?></p>
-        <h1 class="acad-page-header__title mb-0"><?= $e->html($application->applicationNumber) ?></h1>
+        <h1 class="acad-page-header__title mb-2"><?= $e->html($application->applicationNumber) ?></h1>
+        <p class="acad-page-header__lead mb-0">
+            <?= $e->html($hasRequirements
+                ? 'Upload clear scans or photos for each required document.'
+                : 'This course edition does not ask for document uploads.') ?>
+        </p>
     </header>
 
     <?php if ($uploadSuccess !== null && $uploadSuccess !== ''): ?>
@@ -75,27 +81,37 @@ ob_start();
         </div>
     <?php endif; ?>
 
-    <?php foreach ($view->requirements as $requirement): ?>
-        <?php
-        $current = $view->currentDocumentsByRequirementId[$requirement->requirementId] ?? null;
-        $accept = '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';
-        $inputId = 'document-file-' . $requirement->requirementId;
-        $focused = $focusRequirementId === $requirement->requirementId;
-        ?>
-        <div
-            class="card mb-3 acad-document-requirement<?= $focused ? ' border-primary' : '' ?>"
-            data-requirement-id="<?= $e->attr($requirement->requirementId) ?>"
-            id="requirement-<?= $e->attr($requirement->requirementId) ?>"
-        >
-            <div class="card-body">
-                <h2 class="h6">
-                    <?= $e->html($requirement->documentName) ?>
+    <?php if (!$hasRequirements): ?>
+        <section class="acad-empty-state mb-4" aria-labelledby="documents-empty-heading">
+            <h2 id="documents-empty-heading" class="h5 mb-2"><?= $e->html('No documents required') ?></h2>
+            <p class="mb-3">
+                <?= $e->html('You do not need to upload anything for this edition. Continue with your declaration and profile checklist on the application page.') ?>
+            </p>
+            <a class="btn btn-primary" href="/applications/<?= $e->attr($application->applicationId) ?>">
+                <?= $e->html('Back to application checklist') ?>
+            </a>
+        </section>
+    <?php else: ?>
+        <?php foreach ($view->requirements as $requirement): ?>
+            <?php
+            $current = $view->currentDocumentsByRequirementId[$requirement->requirementId] ?? null;
+            $accept = '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';
+            $inputId = 'document-file-' . $requirement->requirementId;
+            $focused = $focusRequirementId === $requirement->requirementId;
+            ?>
+            <div
+                class="acad-ops-panel mb-3 acad-document-requirement<?= $focused ? ' border border-primary' : '' ?>"
+                data-requirement-id="<?= $e->attr($requirement->requirementId) ?>"
+                id="requirement-<?= $e->attr($requirement->requirementId) ?>"
+            >
+                <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2">
+                    <h2 class="h6 mb-0"><?= $e->html($requirement->documentName) ?></h2>
                     <?php if ($requirement->mandatory): ?>
-                        <span class="badge bg-danger"><?= $e->html('Mandatory') ?></span>
+                        <span class="acad-pill acad-pill--danger"><?= $e->html('Mandatory') ?></span>
                     <?php else: ?>
-                        <span class="badge bg-secondary"><?= $e->html('Optional') ?></span>
+                        <span class="acad-pill acad-pill--neutral"><?= $e->html('Optional') ?></span>
                     <?php endif; ?>
-                </h2>
+                </div>
                 <p class="text-muted small mb-2"><?= $e->html($requirement->description) ?></p>
                 <p class="text-muted small mb-3">
                     <?= $e->html('Accepted: PDF, JPG, PNG. Max size ' . (string) (int) (min((int) $requirement->maxSizeBytes, DocumentFileValidator::PLATFORM_MAX_BYTES) / 1048576) . ' MB.') ?>
@@ -105,8 +121,8 @@ ob_start();
                     <p class="mb-2">
                         <strong><?= $e->html($current->displayFilename) ?></strong>
                         &mdash;
-                        <span class="badge bg-info"><?= $e->html($statusLabel($current->status)) ?></span>
-                        <span class="badge bg-light text-dark"><?= $e->html($scanLabel($current->scanStatus)) ?></span>
+                        <span class="acad-pill acad-pill--info"><?= $e->html($statusLabel($current->status)) ?></span>
+                        <span class="acad-pill acad-pill--neutral"><?= $e->html($scanLabel($current->scanStatus)) ?></span>
                     </p>
                     <a class="btn btn-sm btn-outline-secondary me-2" href="/applications/<?= $e->attr($application->applicationId) ?>/documents/<?= $e->attr($current->documentSubmissionId) ?>/download"><?= $e->html('Download') ?></a>
                 <?php else: ?>
@@ -140,10 +156,12 @@ ob_start();
                     <button type="submit" class="btn btn-sm btn-primary"><?= $e->html($current === null ? 'Upload' : 'Replace upload') ?></button>
                 </form>
             </div>
-        </div>
-    <?php endforeach; ?>
+        <?php endforeach; ?>
+    <?php endif; ?>
 
-    <p class="mt-3"><a href="/applications/<?= $e->attr($application->applicationId) ?>"><?= $e->html('Back to application') ?></a></p>
+    <p class="mt-3 mb-0">
+        <a href="/applications/<?= $e->attr($application->applicationId) ?>" class="acad-page-nav__link"><?= $e->html('Back to application') ?></a>
+    </p>
 </div>
 <?php
 $content = (string) ob_get_clean();
