@@ -15,11 +15,15 @@ $isActive = $certificate->status === 'active';
 ob_start();
 ?>
 <div class="acad-certificate-show">
-    <p class="mb-3 d-print-none">
-        <a href="/learning/enrolments/<?= $e->attr((string) $certificate->enrolmentId) ?>/certificates">
-            <?= $e->html('← Certificates') ?>
-        </a>
-    </p>
+    <div class="d-print-none">
+        <?php
+        $crumbs = [
+            ['label' => 'Certificates', 'href' => '/learning/enrolments/' . $certificate->enrolmentId . '/certificates'],
+            ['label' => 'Certificate'],
+        ];
+        require dirname(__DIR__, 2) . '/partials/page_nav.php';
+        ?>
+    </div>
 
     <?php if ($isActive): ?>
         <div class="acad-celebrate alert alert-success d-print-none mb-4" role="status">

@@ -34,15 +34,27 @@ $continueCards = array_values(array_filter(
 ob_start();
 ?>
 <div class="acad-dashboard">
-    <p class="acad-eyebrow mb-2"><?= $e->html('Learner') ?></p>
-    <h1 class="h3 mb-2"><?= $e->html('My learning') ?></h1>
-    <p class="text-muted mb-4"><?= $e->html('Your courses, progress, and certificates in one place.') ?></p>
+    <header class="acad-dashboard-hero mb-4">
+        <p class="acad-eyebrow mb-2"><?= $e->html('Learner dashboard') ?></p>
+        <h1 class="acad-dashboard-hero__title"><?= $e->html($view->greetingHeadline) ?></h1>
+        <p class="acad-dashboard-hero__lead mb-0">
+            <?= $e->html('Your courses, progress, and certificates in one place.') ?>
+        </p>
+        <div class="acad-dashboard-hero__actions mt-3">
+            <a class="btn btn-primary" href="/courses"><?= $e->html('Browse courses') ?></a>
+            <?php if ($continueCards !== []): ?>
+                <a class="btn btn-outline-primary" href="<?= $e->attr($continueCards[0]->continueHref) ?>">
+                    <?= $e->html('Continue learning') ?>
+                </a>
+            <?php endif; ?>
+        </div>
+    </header>
 
     <?php if ($view->showProfileWelcome): ?>
         <section class="acad-next-step mb-4" aria-labelledby="welcome-profile-heading">
-            <h2 id="welcome-profile-heading" class="h5 mb-2"><?= $e->html('Welcome — add your name when you are ready') ?></h2>
+            <h2 id="welcome-profile-heading" class="h5 mb-2"><?= $e->html('Add your name when you are ready') ?></h2>
             <p class="mb-3">
-                <?= $e->html('Your account is ready. Adding a first name or preferred display name helps personalise certificates and applications. You can skip this and browse courses now.') ?>
+                <?= $e->html('Adding a first name or preferred display name helps personalise this dashboard and certificates. You can skip this and browse courses now.') ?>
             </p>
             <div class="d-flex flex-wrap gap-2">
                 <a class="btn btn-primary" href="/profile/personal"><?= $e->html('Add my name') ?></a>

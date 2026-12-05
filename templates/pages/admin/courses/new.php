@@ -11,8 +11,16 @@ declare(strict_types=1);
 ob_start();
 ?>
 <div class="acad-admin-courses-new">
-    <p class="mb-2"><a href="/admin/courses"><?= $e->html('← Courses') ?></a></p>
-    <h1 class="h3 mb-3"><?= $e->html('New course') ?></h1>
+    <?php
+    $crumbs = [
+        ['label' => 'Courses', 'href' => '/admin/courses'],
+        ['label' => 'New course'],
+    ];
+    require dirname(__DIR__, 3) . '/partials/page_nav.php';
+    ?>
+    <header class="acad-page-header mb-3">
+        <h1 class="acad-page-header__title mb-0"><?= $e->html('New course') ?></h1>
+    </header>
     <?php if ($error !== null): ?>
         <div class="alert alert-danger"><?= $e->html($error) ?></div>
     <?php endif; ?>

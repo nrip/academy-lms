@@ -14,6 +14,13 @@ declare(strict_types=1);
 ob_start();
 ?>
 <div class="acad-finance-payment-detail">
+    <?php
+    $crumbs = [
+        ['label' => 'Payments', 'href' => '/finance/payments'],
+        ['label' => 'Payment detail'],
+    ];
+    require dirname(__DIR__, 2) . '/partials/page_nav.php';
+    ?>
     <p class="acad-eyebrow mb-2"><?= $e->html('Finance') ?></p>
     <h1 class="h3 mb-3"><?= $e->html($payment->publicReference) ?></h1>
 
@@ -65,7 +72,7 @@ ob_start();
     <?php endif; ?>
 
     <p class="mt-4 mb-0">
-        <a href="/finance/payments"><?= $e->html('Back to payments') ?></a>
+        <a href="/finance/payments" class="acad-page-nav__link"><?= $e->html('Back to payments') ?></a>
         · <a href="/finance/reconciliation"><?= $e->html('Reconciliation queue') ?></a>
     </p>
 </div>

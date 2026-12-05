@@ -16,11 +16,15 @@ $base = '/learning/enrolments/' . $detail->enrolment->enrolmentId;
 ob_start();
 ?>
 <div class="acad-learner-item">
-    <p class="mb-2">
-        <a href="<?= $e->attr($base) ?>"><?= $e->html('← Course outline') ?></a>
-    </p>
+    <?php
+    $crumbs = [
+        ['label' => 'Course outline', 'href' => $base],
+        ['label' => $detail->item->title],
+    ];
+    require dirname(__DIR__, 2) . '/partials/page_nav.php';
+    ?>
     <p class="text-muted small mb-1"><?= $e->html($detail->courseTitle . ' · Chapter: ' . $detail->module->title) ?></p>
-    <h1 class="h3 mb-1"><?= $e->html($detail->item->title) ?></h1>
+    <h1 class="acad-page-header__title mb-1"><?= $e->html($detail->item->title) ?></h1>
     <p class="mb-3"><span class="badge text-bg-light border"><?= $e->html(LessonKind::labelForItem($detail->item)) ?></span></p>
 
     <?php if ($error !== null): ?>

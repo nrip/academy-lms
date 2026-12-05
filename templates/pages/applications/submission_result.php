@@ -12,6 +12,14 @@ $application = $view->application;
 ob_start();
 ?>
 <div class="acad-submission-result">
+    <?php
+    $crumbs = [
+        ['label' => 'My learning', 'href' => '/dashboard'],
+        ['label' => 'Application', 'href' => '/applications/' . $application->applicationId],
+        ['label' => 'Submitted'],
+    ];
+    require dirname(__DIR__, 2) . '/partials/page_nav.php';
+    ?>
     <?php if ($ok): ?>
         <div class="alert alert-success" role="status">
             <h1 class="h4 mb-2"><?= $e->html('Application submitted') ?></h1>
@@ -35,7 +43,7 @@ ob_start();
         </div>
     <?php endif; ?>
 
-    <p class="mt-3"><a href="/applications/<?= $e->attr($application->applicationId) ?>"><?= $e->html('Back to application') ?></a></p>
+    <p class="mt-3"><a href="/applications/<?= $e->attr($application->applicationId) ?>" class="acad-page-nav__link"><?= $e->html('Back to application') ?></a></p>
 </div>
 <?php
 $content = (string) ob_get_clean();

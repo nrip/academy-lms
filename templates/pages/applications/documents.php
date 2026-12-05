@@ -48,8 +48,18 @@ ob_start();
     data-csrf="<?= $e->attr($csrf) ?>"
     data-correction-mode="<?= $correctionMode ? '1' : '0' ?>"
 >
-    <p class="acad-eyebrow mb-2"><?= $e->html('Application documents') ?></p>
-    <h1 class="h3 mb-4"><?= $e->html($application->applicationNumber) ?></h1>
+    <?php
+    $crumbs = [
+        ['label' => 'My learning', 'href' => '/dashboard'],
+        ['label' => 'Application', 'href' => '/applications/' . $application->applicationId],
+        ['label' => 'Documents'],
+    ];
+    require dirname(__DIR__, 2) . '/partials/page_nav.php';
+    ?>
+    <header class="acad-page-header mb-4">
+        <p class="acad-eyebrow mb-2"><?= $e->html('Application documents') ?></p>
+        <h1 class="acad-page-header__title mb-0"><?= $e->html($application->applicationNumber) ?></h1>
+    </header>
 
     <?php if ($uploadSuccess !== null && $uploadSuccess !== ''): ?>
         <div class="alert alert-success" role="status"><?= $e->html($uploadSuccess) ?></div>

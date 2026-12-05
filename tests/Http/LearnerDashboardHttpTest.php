@@ -42,7 +42,8 @@ final class LearnerDashboardHttpTest extends TestCase
 
         self::assertSame(200, $response->getStatusCode());
         $body = (string) $response->getBody();
-        self::assertStringContainsString('My learning', $body);
+        self::assertStringContainsString('Learner dashboard', $body);
+        self::assertMatchesRegularExpression('/Good (morning|afternoon|evening)|Hello/', $body);
         self::assertStringContainsString('Studying now', $body);
         self::assertStringContainsString('Applications', $body);
         self::assertStringContainsString('Payment required', $body);

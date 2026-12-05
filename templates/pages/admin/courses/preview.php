@@ -17,17 +17,25 @@ $base = '/admin/courses/' . $course->courseId . '/versions/' . $version->version
 ob_start();
 ?>
 <div class="acad-admin-preview">
-    <p class="mb-2">
-        <a href="<?= $e->attr($base) ?>"><?= $e->html('← Back to edition') ?></a>
-        · <a href="<?= $e->attr($base . '/curriculum') ?>"><?= $e->html('Edit chapters') ?></a>
-    </p>
+    <?php
+    $crumbs = [
+        ['label' => 'Edition', 'href' => $base],
+        ['label' => 'Learner preview'],
+    ];
+    require dirname(__DIR__, 3) . '/partials/page_nav.php';
+    ?>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a class="btn btn-outline-primary btn-sm" href="<?= $e->attr($base . '/curriculum') ?>"><?= $e->html('Edit chapters') ?></a>
+    </div>
     <div class="alert alert-info mb-3">
         <?= $e->html('Preview as learner — read-only outline. No enrolment is created and progress is not written.') ?>
     </div>
-    <h1 class="h3 mb-1"><?= $e->html($course->masterTitle) ?></h1>
-    <p class="text-muted mb-4">
-        <?= $e->html('Edition ' . (string) $version->versionNumber . ' · ' . $version->title) ?>
-    </p>
+    <header class="acad-page-header mb-4">
+        <h1 class="acad-page-header__title mb-1"><?= $e->html($course->masterTitle) ?></h1>
+        <p class="acad-page-header__lead mb-0">
+            <?= $e->html('Edition ' . (string) $version->versionNumber . ' · ' . $version->title) ?>
+        </p>
+    </header>
 
     <?php if ($modules === []): ?>
         <div class="acad-empty">

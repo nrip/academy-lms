@@ -19,8 +19,17 @@ $sectionLabels = [
 ob_start();
 ?>
 <div class="acad-profile-overview">
-    <p class="acad-eyebrow mb-2">My account</p>
-    <h1 class="h3 mb-4"><?= $e->html('Profile completeness') ?></h1>
+    <?php
+    $crumbs = [
+        ['label' => 'My learning', 'href' => '/dashboard'],
+        ['label' => 'Profile'],
+    ];
+    require dirname(__DIR__, 2) . '/partials/page_nav.php';
+    ?>
+    <header class="acad-page-header mb-4">
+        <p class="acad-eyebrow mb-2"><?= $e->html('My account') ?></p>
+        <h1 class="acad-page-header__title mb-0"><?= $e->html('Profile completeness') ?></h1>
+    </header>
 
     <div class="card mb-4">
         <div class="card-body">

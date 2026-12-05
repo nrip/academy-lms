@@ -14,9 +14,17 @@ $india = new DateTimeZone('Asia/Kolkata');
 ob_start();
 ?>
 <div class="acad-faculty-question">
-    <p class="mb-2"><a href="/faculty"><?= $e->html('← Faculty') ?></a></p>
-    <p class="acad-eyebrow mb-1"><?= $e->html('Question') ?></p>
-    <h1 class="h3 mb-1"><?= $e->html($detail->lessonTitle) ?></h1>
+    <?php
+    $crumbs = [
+        ['label' => 'Faculty', 'href' => '/faculty'],
+        ['label' => 'Question'],
+    ];
+    require dirname(__DIR__, 3) . '/partials/page_nav.php';
+    ?>
+    <header class="acad-page-header mb-3">
+        <p class="acad-eyebrow mb-1"><?= $e->html('Question') ?></p>
+        <h1 class="acad-page-header__title mb-1"><?= $e->html($detail->lessonTitle) ?></h1>
+    </header>
     <p class="text-muted mb-3">
         <?= $e->html($detail->courseTitle . ' · ' . $detail->chapterTitle) ?>
         · <?= $e->html($detail->learnerName) ?>

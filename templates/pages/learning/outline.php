@@ -33,12 +33,24 @@ $india = new DateTimeZone('Asia/Kolkata');
 ob_start();
 ?>
 <div class="acad-learner-outline">
-    <p class="mb-2">
-        <a href="/dashboard"><?= $e->html('← My learning') ?></a>
-        · <a href="<?= $e->attr($base . '/certificates') ?>"><?= $e->html('Certificates') ?></a>
-    </p>
-    <h1 class="h3 mb-1"><?= $e->html($outline->courseTitle) ?></h1>
-    <p class="text-muted mb-3"><?= $e->html('Edition: ' . $outline->versionTitle) ?></p>
+    <?php
+    $crumbs = [
+        ['label' => 'My learning', 'href' => '/dashboard'],
+        ['label' => $outline->courseTitle],
+    ];
+    require dirname(__DIR__, 2) . '/partials/page_nav.php';
+    ?>
+    <header class="acad-page-header mb-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+            <div>
+                <h1 class="acad-page-header__title mb-1"><?= $e->html($outline->courseTitle) ?></h1>
+                <p class="acad-page-header__lead mb-0"><?= $e->html('Edition: ' . $outline->versionTitle) ?></p>
+            </div>
+            <a class="btn btn-outline-primary btn-sm" href="<?= $e->attr($base . '/certificates') ?>">
+                <?= $e->html('Certificates') ?>
+            </a>
+        </div>
+    </header>
 
     <?php if ($certificateReady): ?>
         <div class="acad-celebrate alert alert-success mb-4" role="status">

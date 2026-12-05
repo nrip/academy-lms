@@ -12,9 +12,17 @@ declare(strict_types=1);
 ob_start();
 ?>
 <div class="acad-admin-course-scope">
-    <p class="mb-2"><a href="/admin/courses"><?= $e->html('← Course administration') ?></a></p>
-    <h1 class="h3 mb-3"><?= $e->html('Assign Course Admin scope') ?></h1>
-    <p class="text-muted"><?= $e->html('Super Admin only. Grants course-level object scope (optionally include future editions).') ?></p>
+    <?php
+    $crumbs = [
+        ['label' => 'Courses', 'href' => '/admin/courses'],
+        ['label' => 'Assign Course Admin scope'],
+    ];
+    require dirname(__DIR__, 3) . '/partials/page_nav.php';
+    ?>
+    <header class="acad-page-header mb-3">
+        <h1 class="acad-page-header__title mb-2"><?= $e->html('Assign Course Admin scope') ?></h1>
+        <p class="acad-page-header__lead mb-0"><?= $e->html('Super Admin only. Grants course-level object scope (optionally include future editions).') ?></p>
+    </header>
     <?php if ($flash !== null): ?>
         <div class="alert alert-success"><?= $e->html($flash) ?></div>
     <?php endif; ?>

@@ -12,11 +12,17 @@ $india = new DateTimeZone('Asia/Kolkata');
 ob_start();
 ?>
 <div class="acad-certificates">
-    <p class="mb-2">
-        <a href="/learning/enrolments/<?= $e->attr((string) $view->enrolmentId) ?>"><?= $e->html('← Course outline') ?></a>
-    </p>
-    <h1 class="h3 mb-2"><?= $e->html('Certificates') ?></h1>
-    <p class="text-muted mb-4"><?= $e->html('Recognition for completing this course.') ?></p>
+    <?php
+    $crumbs = [
+        ['label' => 'Course outline', 'href' => '/learning/enrolments/' . $view->enrolmentId],
+        ['label' => 'Certificates'],
+    ];
+    require dirname(__DIR__, 2) . '/partials/page_nav.php';
+    ?>
+    <header class="acad-page-header mb-4">
+        <h1 class="acad-page-header__title"><?= $e->html('Certificates') ?></h1>
+        <p class="acad-page-header__lead mb-0"><?= $e->html('Recognition for completing this course.') ?></p>
+    </header>
 
     <?php if ($view->message !== null): ?>
         <div class="alert alert-info"><?= $e->html($view->message) ?></div>

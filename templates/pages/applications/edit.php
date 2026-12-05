@@ -13,6 +13,14 @@ $application = $view->application;
 ob_start();
 ?>
 <div class="acad-application-edit">
+    <?php
+    $crumbs = [
+        ['label' => 'My learning', 'href' => '/dashboard'],
+        ['label' => 'Application', 'href' => '/applications/' . $application->applicationId],
+        ['label' => 'Edit application'],
+    ];
+    require dirname(__DIR__, 2) . '/partials/page_nav.php';
+    ?>
     <p class="acad-eyebrow mb-2"><?= $e->html('Edit application') ?></p>
     <h1 class="h3 mb-4"><?= $e->html($application->applicationNumber) ?></h1>
 
@@ -42,7 +50,7 @@ ob_start();
         </div>
     </div>
 
-    <p class="mt-3"><a href="/applications/<?= $e->attr($application->applicationId) ?>"><?= $e->html('Back to application') ?></a></p>
+    <p class="mt-3"><a href="/applications/<?= $e->attr($application->applicationId) ?>" class="acad-page-nav__link"><?= $e->html('Back to application') ?></a></p>
 </div>
 <?php
 $content = (string) ob_get_clean();

@@ -33,7 +33,13 @@ foreach ($batches as $entry) {
 ob_start();
 ?>
 <div class="acad-course-detail">
-    <p class="acad-eyebrow mb-2"><a href="/courses"><?= $e->html('Courses') ?></a></p>
+    <?php
+    $crumbs = [
+        ['label' => 'Courses', 'href' => '/courses'],
+        ['label' => $version->title],
+    ];
+    require dirname(__DIR__, 2) . '/partials/page_nav.php';
+    ?>
 
     <div class="acad-course-hero mb-4">
         <?php if ($course->hasCover()): ?>
@@ -59,17 +65,18 @@ ob_start();
         </div>
         <div class="acad-course-hero__cta">
             <?php if ($hasSelectableBatch): ?>
+                <a class="btn btn-primary btn-lg" href="#batches"><?= $e->html('Find a batch to apply') ?></a>
                 <?php if ($auth !== null && $auth->authenticated): ?>
-                    <a class="btn btn-primary btn-lg" href="#batches"><?= $e->html('Choose a batch to apply') ?></a>
-                <?php else: ?>
-                    <a class="btn btn-primary btn-lg" href="<?= $e->attr($registerHref) ?>">
-                        <?= $e->html('Create account') ?>
-                    </a>
-                    <p class="small mb-0 mt-2">
-                        <a href="<?= $e->attr($loginApplyHref) ?>"><?= $e->html('Already registered? Sign in to apply') ?></a>
-                    </p>
                     <p class="small text-muted mb-0 mt-2">
-                        <a href="#batches"><?= $e->html('Or review batches first') ?></a>
+                        <?= $e->html('Open intakes are listed below — pick one and press Apply.') ?>
+                    </p>
+                <?php else: ?>
+                    <p class="small mb-0 mt-2">
+                        <?= $e->html('Browse open intakes below, then') ?>
+                        <a href="<?= $e->attr($loginApplyHref) ?>"><?= $e->html('sign in') ?></a>
+                        <?= $e->html('or') ?>
+                        <a href="<?= $e->attr($registerHref) ?>"><?= $e->html('create an account') ?></a>
+                        <?= $e->html('to apply.') ?>
                     </p>
                 <?php endif; ?>
             <?php else: ?>
@@ -145,11 +152,11 @@ ob_start();
                             </form>
                         <?php else: ?>
                             <div class="d-flex flex-wrap gap-2 justify-content-end">
-                                <a class="btn btn-primary btn-sm" href="<?= $e->attr($registerHref) ?>">
-                                    <?= $e->html('Create account') ?>
+                                <a class="btn btn-primary btn-sm" href="<?= $e->attr($loginApplyHref) ?>">
+                                    <?= $e->html('Sign in to apply') ?>
                                 </a>
-                                <a class="btn btn-outline-primary btn-sm" href="<?= $e->attr($loginApplyHref) ?>">
-                                    <?= $e->html('Sign in') ?>
+                                <a class="btn btn-outline-primary btn-sm" href="<?= $e->attr($registerHref) ?>">
+                                    <?= $e->html('Create account') ?>
                                 </a>
                             </div>
                         <?php endif; ?>
