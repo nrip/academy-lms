@@ -6,6 +6,7 @@ namespace Academy\Infrastructure\View;
 
 use Academy\Application\Branding\AcademyBranding;
 use Academy\Application\Identity\NavigationMenuBuilder;
+use Academy\Application\Identity\PostLoginDestinationResolver;
 use Academy\Http\View\CurrentAuth;
 use Academy\Http\View\CurrentCsrfToken;
 use RuntimeException;
@@ -21,6 +22,7 @@ final class PhpRenderer
         private readonly ?NavigationMenuBuilder $navigation = null,
         private readonly ?CurrentCsrfToken $currentCsrf = null,
         ?AcademyBranding $branding = null,
+        private readonly ?PostLoginDestinationResolver $destinations = null,
     ) {
         $this->branding = $branding ?? AcademyBranding::defaults();
     }
@@ -42,6 +44,10 @@ final class PhpRenderer
             // of their own, so fall back to the request-scoped session token.
             $pageCsrf = isset($data['csrf']) && is_string($data['csrf']) ? $data['csrf'] : '';
             $data['navCsrf'] = $pageCsrf !== '' ? $pageCsrf : ($this->currentCsrf?->get() ?? '');
+        }
+
+        if (!isset($data['brandHref']) && $this->destinations !== null) {
+            $data['brandHref'] = $this->destinations->brandHomeHref($this->currentAuth?->get());
         }
 
         if (!isset($data['branding']) || !$data['branding'] instanceof AcademyBranding) {

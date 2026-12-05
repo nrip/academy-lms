@@ -47,6 +47,22 @@ final class PostLoginDestinationResolver
     ) {
     }
 
+    /**
+     * Brand / logo target for the shell header.
+     * Guests go to the public home; signed-in users get the same landing as post-login
+     * (so Course Admins are not sent to the learner /dashboard, which they cannot open).
+     */
+    public function brandHomeHref(?AuthContext $auth): string
+    {
+        if ($auth === null || !$auth->authenticated || $auth->userId === null) {
+            return '/';
+        }
+
+        $destination = $this->resolve($auth);
+
+        return $destination === '/login' ? '/' : $destination;
+    }
+
     public function resolve(AuthContext $auth, ?string $requestedReturnTo = null): string
     {
         if (!$auth->authenticated || $auth->userId === null) {

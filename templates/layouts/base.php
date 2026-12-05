@@ -8,6 +8,7 @@ declare(strict_types=1);
 /** @var list<array{label: string, href: string, method?: string}>|null $navItems */
 /** @var string|null $navCsrf */
 /** @var string|null $csrf */
+/** @var string|null $brandHref */
 /** @var \Academy\Application\Branding\AcademyBranding $branding */
 
 $nav = $navItems ?? [
@@ -53,7 +54,11 @@ if (!$authenticated) {
     }
 }
 
-$brandHref = $authenticated ? '/dashboard' : '/';
+// Prefer permission-based home from PostLoginDestinationResolver (via PhpRenderer).
+// Fall back keeps older call sites safe: learners → dashboard, guests → public home.
+$brandHref = (isset($brandHref) && is_string($brandHref) && $brandHref !== '')
+    ? $brandHref
+    : ($authenticated ? '/dashboard' : '/');
 
 ?><!DOCTYPE html>
 <html lang="en">

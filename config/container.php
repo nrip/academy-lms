@@ -446,6 +446,7 @@ return static function (): ContainerInterface {
                 $c->get(NavigationMenuBuilder::class),
                 $c->get(CurrentCsrfToken::class),
                 $c->get(AcademyBranding::class),
+                $c->get(PostLoginDestinationResolver::class),
             );
         },
 
