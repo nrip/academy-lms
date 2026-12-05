@@ -461,6 +461,107 @@ body {
   max-width: 36rem;
 }
 
+.acad-page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acad-sp-2);
+}
+
+.acad-ops-panel {
+  background: var(--acad-surface);
+  border: 1px solid var(--acad-line);
+  border-radius: var(--bs-border-radius-lg);
+  padding: var(--acad-sp-5);
+  box-shadow: var(--bs-box-shadow-sm);
+}
+
+.acad-ops-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acad-sp-2);
+}
+
+.acad-ops-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--acad-line);
+  background: var(--acad-surface);
+  color: var(--acad-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background var(--acad-fast), border-color var(--acad-fast), color var(--acad-fast);
+}
+
+.acad-ops-chip:hover {
+  border-color: var(--acad-teal);
+  color: var(--acad-teal-dk);
+}
+
+.acad-ops-chip--active {
+  background: var(--acad-teal);
+  border-color: var(--acad-teal);
+  color: #fff;
+}
+
+.acad-ops-chip--active:hover {
+  background: var(--acad-teal-dk);
+  border-color: var(--acad-teal-dk);
+  color: #fff;
+}
+
+.acad-table-panel {
+  background: var(--acad-surface);
+  border: 1px solid var(--acad-line);
+  border-radius: var(--bs-border-radius-lg);
+  box-shadow: var(--bs-box-shadow-sm);
+  overflow: hidden;
+}
+
+.acad-table-panel .table {
+  margin-bottom: 0;
+}
+
+.acad-table-panel thead th {
+  background: #f0f5f4;
+  color: var(--acad-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-bottom-color: var(--acad-line);
+  white-space: nowrap;
+}
+
+.acad-ops-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.acad-ops-list__item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--acad-sp-3);
+  padding: var(--acad-sp-3) 0;
+  border-top: 1px solid var(--acad-line);
+}
+
+.acad-ops-list__item:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.acad-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--acad-sp-3);
+}
+
 .acad-home-hero__title {
   font-size: clamp(1.85rem, 4vw, 2.5rem);
   font-weight: 700;

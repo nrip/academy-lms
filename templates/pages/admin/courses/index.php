@@ -14,13 +14,16 @@ $india = new DateTimeZone('Asia/Kolkata');
 ob_start();
 ?>
 <div class="acad-admin-courses">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <div>
-            <p class="acad-eyebrow mb-1"><?= $e->html($branding->name) ?></p>
-            <h1 class="h3 mb-0"><?= $e->html('Courses') ?></h1>
+    <header class="acad-page-header mb-4">
+        <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+            <div>
+                <p class="acad-eyebrow mb-2"><?= $e->html($branding->name) ?></p>
+                <h1 class="acad-page-header__title mb-1"><?= $e->html('Courses') ?></h1>
+                <p class="acad-page-header__lead mb-0"><?= $e->html('Create editions, publish programmes, and monitor batches and learners.') ?></p>
+            </div>
+            <a class="btn btn-primary" href="/admin/courses/new"><?= $e->html('New course') ?></a>
         </div>
-        <a class="btn btn-primary" href="/admin/courses/new"><?= $e->html('New course') ?></a>
-    </div>
+    </header>
     <?php if ($flash !== null): ?>
         <div class="alert alert-success"><?= $e->html($flash) ?></div>
     <?php endif; ?>

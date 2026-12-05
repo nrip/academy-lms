@@ -92,7 +92,9 @@ ob_start();
     <section class="mb-5" aria-labelledby="featured-heading">
         <div class="d-flex justify-content-between align-items-end mb-3 flex-wrap gap-2">
             <h2 id="featured-heading" class="h4 mb-0"><?= $e->html('Featured courses') ?></h2>
-            <a href="/courses"><?= $e->html('All courses') ?></a>
+            <?php if (count($courses) > 1): ?>
+                <a class="btn btn-outline-primary btn-sm" href="/courses"><?= $e->html('Browse all courses') ?></a>
+            <?php endif; ?>
         </div>
         <?php if ($courses === []): ?>
             <p class="text-muted"><?= $e->html('Courses will appear here once they are published.') ?></p>

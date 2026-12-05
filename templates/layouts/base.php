@@ -67,8 +67,8 @@ $brandHref = (isset($brandHref) && is_string($brandHref) && $brandHref !== '')
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $e->html($title) ?></title>
     <link rel="stylesheet" href="/assets/vendor/bootstrap/css/bootstrap.min.css">
-    <link rel="stylesheet" href="/assets/css/acad-tokens.css?v=20261205f">
-    <link rel="stylesheet" href="/assets/css/acad-app.css?v=20261205f">
+    <link rel="stylesheet" href="/assets/css/acad-tokens.css?v=20261205g">
+    <link rel="stylesheet" href="/assets/css/acad-app.css?v=20261205g">
     <style>
         :root {
             --acad-teal: <?= $e->attr($branding->primaryColor) ?>;

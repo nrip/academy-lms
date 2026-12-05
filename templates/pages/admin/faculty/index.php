@@ -12,8 +12,11 @@ $india = new DateTimeZone('Asia/Kolkata');
 ob_start();
 ?>
 <div class="acad-faculty-home">
-    <p class="acad-eyebrow mb-1"><?= $e->html('Faculty') ?></p>
-    <h1 class="h3 mb-4"><?= $e->html('Your teaching') ?></h1>
+    <header class="acad-page-header mb-4">
+        <p class="acad-eyebrow mb-2"><?= $e->html('Faculty') ?></p>
+        <h1 class="acad-page-header__title"><?= $e->html('Your teaching') ?></h1>
+        <p class="acad-page-header__lead mb-0"><?= $e->html('Assigned courses, enrolled learners, and questions waiting for a response.') ?></p>
+    </header>
 
     <div class="row g-3 mb-4">
         <div class="col-sm-4">

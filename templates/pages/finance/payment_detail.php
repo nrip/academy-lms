@@ -21,8 +21,10 @@ ob_start();
     ];
     require dirname(__DIR__, 2) . '/partials/page_nav.php';
     ?>
-    <p class="acad-eyebrow mb-2"><?= $e->html('Finance') ?></p>
-    <h1 class="h3 mb-3"><?= $e->html($payment->publicReference) ?></h1>
+    <header class="acad-page-header mb-4">
+        <p class="acad-eyebrow mb-2"><?= $e->html('Finance') ?></p>
+        <h1 class="acad-page-header__title mb-0"><?= $e->html($payment->publicReference) ?></h1>
+    </header>
 
     <dl class="row">
         <dt class="col-sm-3"><?= $e->html('Status') ?></dt>
