@@ -137,10 +137,12 @@ Ownership + Active access for ask/view own. Course scope for respond/view scoped
 
 ## 10. Forum compatibility
 
-Keep `batch_id` on questions. Do not sync Q&A into a forum. Future community SSO remains a separate Decision Log item.
+Keep `batch_id` on questions. Do not sync lesson Q&A into forum posts.  
+**Update (2026-12-06):** In-LMS Community Forum is approved separately as `COM-FORUM-1` — see [`COMMUNITY_QA_FORUM_PLAN.md`](./COMMUNITY_QA_FORUM_PLAN.md). Audience extensions (`LX-QA-5`…`7`) amend the “not peer / not academy inbox” limits of this slice without replacing SupportTicket.
 
 ---
 
-## Out of scope
+## Out of scope (original RC2 Slice 1)
 
-Chat, forum, learner-to-learner discussion, attachments, reactions, faculty in-app inbox, support tickets, state-machine changes for enrolment/payment/CourseVersion.
+Chat, attachments, reactions, faculty in-app inbox, support tickets, state-machine changes for enrolment/payment/CourseVersion.  
+Peer Q&A, academy inbox, and in-LMS forum are covered by later Decision Log entries, not by this original slice document alone.
