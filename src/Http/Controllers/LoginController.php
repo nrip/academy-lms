@@ -113,6 +113,25 @@ final class LoginController
         return $response;
     }
 
+    public function logoutConfirm(ServerRequestInterface $request): ResponseInterface
+    {
+        /** @var AuthContext|null $auth */
+        $auth = $request->getAttribute(AuthenticationMiddleware::ATTR_AUTH);
+        if (!($auth instanceof AuthContext) || !$auth->authenticated) {
+            return new RedirectResponse('/login', 302);
+        }
+
+        /** @var string $csrf */
+        $csrf = (string) $request->getAttribute(SessionMiddleware::ATTR_RAW_CSRF, '');
+
+        $html = $this->renderer->render('pages/auth/logout_confirm', [
+            'title' => 'Sign out',
+            'csrf' => $csrf,
+        ]);
+
+        return new HtmlResponse($html);
+    }
+
     public function logout(ServerRequestInterface $request): ResponseInterface
     {
         /** @var SessionRecord|null $session */

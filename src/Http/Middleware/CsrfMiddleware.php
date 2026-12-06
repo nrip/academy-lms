@@ -47,10 +47,21 @@ final class CsrfMiddleware implements MiddlewareInterface
 
         $submitted = $this->extractToken($request);
         if (!$this->sessions->validateCsrf($session, $submitted)) {
+            // Logout CSRF is low-impact (forced sign-out only). Stale pages / bfcache
+            // often keep an old token after CSRF reissue — do not trap the learner.
+            if ($this->isLogoutRequest($request)) {
+                return $handler->handle($request);
+            }
+
             throw new CsrfException();
         }
 
         return $handler->handle($request);
+    }
+
+    private function isLogoutRequest(ServerRequestInterface $request): bool
+    {
+        return $request->getUri()->getPath() === '/logout';
     }
 
     private function requiresValidation(ServerRequestInterface $request): bool

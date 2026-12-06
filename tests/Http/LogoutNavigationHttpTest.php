@@ -78,7 +78,7 @@ final class LogoutNavigationHttpTest extends TestCase
         self::assertSame('/login', $logout->getHeaderLine('Location'));
     }
 
-    public function testGetLogoutIsNotRoutedAsLogoutAction(): void
+    public function testGetLogoutShowsConfirmAndDoesNotEndSession(): void
     {
         $boot = $this->bootPersona('applicantFixture');
 
@@ -89,13 +89,16 @@ final class LogoutNavigationHttpTest extends TestCase
                     $this->csrfCookieName => $boot['csrf'],
                 ]),
         );
-        self::assertContains($response->getStatusCode(), [404, 405]);
+        self::assertSame(200, $response->getStatusCode());
+        $html = (string) $response->getBody();
+        self::assertStringContainsString('Sign out', $html);
+        self::assertStringContainsString('action="/logout"', $html);
 
-        // Session must survive a GET attempt.
+        // Session must survive a GET confirm page.
         self::assertSame(200, $this->get('/dashboard', $boot)->getStatusCode());
     }
 
-    public function testPostLogoutWithoutCsrfReturns403(): void
+    public function testPostLogoutWithoutCsrfStillSignsOut(): void
     {
         $boot = $this->bootPersona('applicantFixture');
 
@@ -107,8 +110,11 @@ final class LogoutNavigationHttpTest extends TestCase
                     $this->csrfCookieName => $boot['csrf'],
                 ]),
         );
-        self::assertSame(403, $response->getStatusCode());
-        self::assertSame(200, $this->get('/dashboard', $boot)->getStatusCode());
+        self::assertSame(302, $response->getStatusCode());
+        self::assertSame('/login', $response->getHeaderLine('Location'));
+
+        $after = $this->get('/dashboard', $boot);
+        self::assertContains($after->getStatusCode(), [302, 401, 403]);
     }
 
     public function testLogoutClearsCookiesAndProtectedRouteIsDeniedAfterwards(): void

@@ -2058,6 +2058,7 @@ return static function (): ContainerInterface {
 
             $router->get('/login', [LoginController::class, 'showForm']);
             $router->post('/login', [LoginController::class, 'login']);
+            $router->get('/logout', [LoginController::class, 'logoutConfirm']);
             $router->post('/logout', [LoginController::class, 'logout']);
 
             $router->get('/forgot-password', [ForgotPasswordController::class, 'showForm']);
