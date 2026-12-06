@@ -67,8 +67,8 @@ $brandHref = (isset($brandHref) && is_string($brandHref) && $brandHref !== '')
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $e->html($title) ?></title>
     <link rel="stylesheet" href="/assets/vendor/bootstrap/css/bootstrap.min.css">
-    <link rel="stylesheet" href="/assets/css/acad-tokens.css?v=20261205g">
-    <link rel="stylesheet" href="/assets/css/acad-app.css?v=20261205g">
+    <link rel="stylesheet" href="/assets/css/acad-tokens.css?v=20261206a">
+    <link rel="stylesheet" href="/assets/css/acad-app.css?v=20261206a">
     <style>
         :root {
             --acad-teal: <?= $e->attr($branding->primaryColor) ?>;
@@ -100,8 +100,24 @@ $brandHref = (isset($brandHref) && is_string($brandHref) && $brandHref !== '')
                     $navClass = $navIsCta
                         ? 'acad-shell__nav-link acad-shell__nav-link--cta'
                         : 'acad-shell__nav-link';
+                    $navBadge = isset($item['badge']) && is_int($item['badge']) && $item['badge'] > 0
+                        ? $item['badge']
+                        : 0;
+                    $navLabel = (string) ($item['label'] ?? '');
+                    $navAria = $navBadge > 0
+                        ? $navLabel . ', ' . $navBadge . ' unread'
+                        : $navLabel;
                     ?>
-                    <a class="<?= $e->attr($navClass) ?>" href="<?= $e->attr($navHref) ?>"><?= $e->html((string) ($item['label'] ?? '')) ?></a>
+                    <a
+                        class="<?= $e->attr($navClass) ?>"
+                        href="<?= $e->attr($navHref) ?>"
+                        aria-label="<?= $e->attr($navAria) ?>"
+                    >
+                        <?= $e->html($navLabel) ?>
+                        <?php if ($navBadge > 0): ?>
+                            <span class="acad-shell__nav-badge" aria-hidden="true"><?= $e->html($navBadge > 99 ? '99+' : (string) $navBadge) ?></span>
+                        <?php endif; ?>
+                    </a>
                 <?php endif; ?>
             <?php endforeach; ?>
         </nav>

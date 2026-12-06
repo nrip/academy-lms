@@ -9,8 +9,12 @@ use Academy\Application\Identity\PostLoginDestinationResolver;
 use Academy\Application\RBAC\AuthorizationService;
 use Academy\Domain\Identity\AccountStatus;
 use Academy\Domain\Identity\AuthStage;
+use Academy\Domain\Notifications\InAppNotification;
+use Academy\Domain\Notifications\InAppNotificationRepository;
+use Academy\Domain\Notifications\LearnerInboxCopy;
 use Academy\Domain\RBAC\PermissionRepository;
 use Academy\Domain\Security\AuthContext;
+use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 
 final class NavigationMenuBuilderTest extends TestCase
@@ -22,6 +26,18 @@ final class NavigationMenuBuilderTest extends TestCase
 
         self::assertSame(['Courses', 'My Applications', 'Updates', 'Profile', 'Logout'], $labels);
         self::assertSame(PostLoginDestinationResolver::LEARNER_DASHBOARD, $items[1]['href']);
+        self::assertArrayNotHasKey('badge', $items[2]);
+    }
+
+    public function testLearnerUpdatesNavShowsUnreadBadge(): void
+    {
+        $items = $this->builder(
+            ['dashboard.view_own', 'profile.personal.view_own'],
+            unread: 3,
+        )->build($this->auth());
+
+        self::assertSame('Updates', $items[2]['label']);
+        self::assertSame(3, $items[2]['badge'] ?? null);
     }
 
     public function testFinanceNav(): void
@@ -54,7 +70,7 @@ final class NavigationMenuBuilderTest extends TestCase
     /**
      * @param list<string> $keys
      */
-    private function builder(array $keys): NavigationMenuBuilder
+    private function builder(array $keys, int $unread = 0): NavigationMenuBuilder
     {
         $repo = new class ($keys) implements PermissionRepository {
             /** @param list<string> $keys */
@@ -77,7 +93,46 @@ final class NavigationMenuBuilderTest extends TestCase
             }
         };
 
-        return new NavigationMenuBuilder(new AuthorizationService($repo));
+        $inbox = new class ($unread) implements InAppNotificationRepository {
+            public function __construct(private readonly int $unread)
+            {
+            }
+
+            public function record(LearnerInboxCopy $copy, DateTimeImmutable $now): void
+            {
+                unset($copy, $now);
+            }
+
+            public function listForUser(int $userId, int $limit): array
+            {
+                unset($userId, $limit);
+
+                return [];
+            }
+
+            public function countUnread(int $userId): int
+            {
+                unset($userId);
+
+                return $this->unread;
+            }
+
+            public function findForUser(int $id, int $userId): ?InAppNotification
+            {
+                unset($id, $userId);
+
+                return null;
+            }
+
+            public function markRead(int $id, int $userId, DateTimeImmutable $now): bool
+            {
+                unset($id, $userId, $now);
+
+                return false;
+            }
+        };
+
+        return new NavigationMenuBuilder(new AuthorizationService($repo), $inbox);
     }
 
     private function auth(): AuthContext

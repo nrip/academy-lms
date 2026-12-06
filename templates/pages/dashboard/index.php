@@ -77,6 +77,34 @@ ob_start();
         </section>
     <?php endif; ?>
 
+    <?php if ($view->unreadQuestionResponses !== []): ?>
+        <section class="acad-next-step mb-4 acad-dashboard__section" aria-labelledby="qa-responses-heading">
+            <div class="d-flex justify-content-between align-items-center gap-3 mb-2">
+                <h2 id="qa-responses-heading" class="h5 mb-0"><?= $e->html('Responses for you') ?></h2>
+                <a href="/notifications"><?= $e->html('All updates') ?></a>
+            </div>
+            <p class="small text-muted mb-3">
+                <?= $e->html('Unread replies to your course questions.') ?>
+            </p>
+            <ul class="list-unstyled mb-0">
+                <?php foreach ($view->unreadQuestionResponses as $response): ?>
+                    <?php
+                    $responseHref = $response->href !== '' ? $response->href : '/notifications';
+                    ?>
+                    <li class="acad-next-step__item">
+                        <div>
+                            <div class="acad-next-step__label fw-semibold"><?= $e->html($response->title) ?></div>
+                            <?php if ($response->body !== ''): ?>
+                                <div class="small text-muted"><?= $e->html($response->body) ?></div>
+                            <?php endif; ?>
+                        </div>
+                        <a class="btn btn-primary" href="<?= $e->attr($responseHref) ?>"><?= $e->html('Open') ?></a>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </section>
+    <?php endif; ?>
+
     <?php if ($continueCards !== []): ?>
         <section class="mb-4 acad-dashboard__section" aria-labelledby="continue-heading">
             <h2 id="continue-heading" class="h5 mb-3"><?= $e->html('Continue learning') ?></h2>
@@ -229,7 +257,7 @@ ob_start();
     <?php if ($view->unreadUpdates > 0): ?>
         <section class="acad-panel mb-4 acad-dashboard__section" aria-labelledby="updates-heading">
             <div class="d-flex justify-content-between align-items-center gap-3 mb-2">
-                <h2 id="updates-heading" class="h5 mb-0"><?= $e->html('Updates') ?></h2>
+                <h2 id="updates-heading" class="h5 mb-0"><?= $e->html('Unread updates') ?></h2>
                 <a href="/notifications"><?= $e->html('View all') ?></a>
             </div>
             <p class="small text-muted mb-2">
@@ -237,7 +265,12 @@ ob_start();
             </p>
             <ul class="list-unstyled mb-0">
                 <?php foreach ($view->recentUpdates as $update): ?>
-                    <li class="mb-1"><a href="/notifications"><?= $e->html($update->title) ?></a></li>
+                    <?php
+                    $updateHref = $update->href !== '' ? $update->href : '/notifications';
+                    ?>
+                    <li class="mb-2">
+                        <a href="<?= $e->attr($updateHref) ?>"><?= $e->html($update->title) ?></a>
+                    </li>
                 <?php endforeach; ?>
             </ul>
         </section>

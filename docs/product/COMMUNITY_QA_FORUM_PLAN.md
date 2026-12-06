@@ -33,10 +33,10 @@ Unread replies: dashboard “Responses for you” + header notification badge �
 
 ## Build slices (approve before coding each)
 
-### Slice A — Unread surfacing (`NOTIF-QA-UX-1`)
-**Files likely:** dashboard query/view/template, `base.php` / nav, notification unread count query, CSS.  
+### Slice A — Unread surfacing (`NOTIF-QA-UX-1`) — implemented 2026-12-06
+**Shipped:** dashboard “Responses for you” + Action needed for unread `learning.question.responded`; header **Updates** badge with unread count; deep links from inbox rows.  
 **DB:** none (reuse inbox).  
-**Acceptance:** After login, unread Q&A responses appear on dashboard; header shows unread count; click opens `/notifications`.
+**Acceptance:** After login, unread Q&A responses appear on dashboard; header shows unread count; click opens `/notifications` or the notification deep link.
 
 ### Slice B — Audience selector + lesson prior threads (`LX-QA-5` partial)
 **DB:** add `audience` to `learning_questions` (`instructor` default for existing rows).  

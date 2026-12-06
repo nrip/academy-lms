@@ -14,6 +14,7 @@ final class LearnerDashboardView
      * @param list<LearnerStudyCard> $studyCards
      * @param list<LearnerUpcomingSession> $upcomingSessions
      * @param list<InAppNotification> $recentUpdates
+     * @param list<InAppNotification> $unreadQuestionResponses
      * @param list<array{courseTitle: string, certificateCount: int, href: string}> $certificateSummaries
      */
     public function __construct(
@@ -29,6 +30,7 @@ final class LearnerDashboardView
         public readonly int $totalActiveCertificates = 0,
         public readonly string $greetingHeadline = 'Hello',
         public readonly ?string $displayName = null,
+        public readonly array $unreadQuestionResponses = [],
     ) {
     }
 }

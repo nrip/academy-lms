@@ -433,6 +433,7 @@ return static function (): ContainerInterface {
 
         NavigationMenuBuilder::class => static fn (ContainerInterface $c): NavigationMenuBuilder => new NavigationMenuBuilder(
             $c->get(AuthorizationService::class),
+            $c->get(InAppNotificationRepository::class),
         ),
 
         PhpRenderer::class => static function (ContainerInterface $c): PhpRenderer {

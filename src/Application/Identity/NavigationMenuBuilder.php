@@ -6,6 +6,7 @@ namespace Academy\Application\Identity;
 
 use Academy\Application\RBAC\AuthorizationService;
 use Academy\Domain\Identity\AccountStatus;
+use Academy\Domain\Notifications\InAppNotificationRepository;
 use Academy\Domain\Security\AuthContext;
 
 /**
@@ -16,11 +17,12 @@ final class NavigationMenuBuilder
 {
     public function __construct(
         private readonly AuthorizationService $authorization,
+        private readonly ?InAppNotificationRepository $inbox = null,
     ) {
     }
 
     /**
-     * @return list<array{label: string, href: string, method?: string}>
+     * @return list<array{label: string, href: string, method?: string, badge?: int}>
      */
     public function build(?AuthContext $auth): array
     {
@@ -38,7 +40,12 @@ final class NavigationMenuBuilder
             if ($this->authorization->check($auth, 'dashboard.view_own')) {
                 $items[] = ['label' => 'Courses', 'href' => PostLoginDestinationResolver::COURSES];
                 $items[] = ['label' => 'My Applications', 'href' => PostLoginDestinationResolver::LEARNER_DASHBOARD];
-                $items[] = ['label' => 'Updates', 'href' => '/notifications'];
+                $updates = ['label' => 'Updates', 'href' => '/notifications'];
+                $unread = $this->unreadCount($auth->userId);
+                if ($unread > 0) {
+                    $updates['badge'] = $unread;
+                }
+                $items[] = $updates;
             }
             if ($this->authorization->check($auth, 'profile.personal.view_own')
                 && $this->authorization->check($auth, 'dashboard.view_own')
@@ -69,5 +76,14 @@ final class NavigationMenuBuilder
         $items[] = ['label' => 'Logout', 'href' => '/logout', 'method' => 'post'];
 
         return $items;
+    }
+
+    private function unreadCount(int $userId): int
+    {
+        if ($this->inbox === null) {
+            return 0;
+        }
+
+        return max(0, $this->inbox->countUnread($userId));
     }
 }

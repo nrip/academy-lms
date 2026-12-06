@@ -17,6 +17,7 @@ use Academy\Domain\Identity\LearnerProfile;
 use Academy\Domain\Identity\LearnerProfileRepository;
 use Academy\Domain\Learning\EnrolmentLifecycleStatus;
 use Academy\Domain\Notifications\InAppNotificationRepository;
+use Academy\Domain\Notifications\TransactionalNotificationEventTypes;
 use Academy\Domain\Payments\PaymentAmountSnapshot;
 use Academy\Domain\Payments\PaymentStatus;
 use Academy\Domain\Security\AuthContext;
@@ -214,14 +215,34 @@ final class LearnerDashboardQueryService
             static fn (LearnerUpcomingSession $left, LearnerUpcomingSession $right): int => $left->startsAt <=> $right->startsAt,
         );
 
-        $recentUnread = [];
+        $unreadInbox = [];
+        $unreadQuestionResponses = [];
         foreach ($this->inbox->listForUser($userId, 20) as $update) {
             if ($update->isRead()) {
                 continue;
             }
-            $recentUnread[] = $update;
-            if (count($recentUnread) === 3) {
-                break;
+            $unreadInbox[] = $update;
+            if ($update->eventType === TransactionalNotificationEventTypes::QUESTION_RESPONDED) {
+                $unreadQuestionResponses[] = $update;
+            }
+        }
+        $recentUnread = array_slice($unreadInbox, 0, 5);
+
+        if ($unreadQuestionResponses !== []) {
+            $responseHref = $unreadQuestionResponses[0]->href !== ''
+                ? $unreadQuestionResponses[0]->href
+                : '/notifications';
+            $responseLabel = count($unreadQuestionResponses) === 1
+                ? 'Read instructor response'
+                : 'Read instructor responses';
+            $actionKey = 'qa-responses';
+            if (!isset($seenActions[$actionKey])) {
+                $seenActions[$actionKey] = true;
+                array_unshift($requiredActions, [
+                    'label' => $responseLabel,
+                    'href' => $responseHref,
+                    'severity' => 'info',
+                ]);
             }
         }
 
@@ -255,6 +276,7 @@ final class LearnerDashboardQueryService
             $totalActiveCertificates,
             $greeting['headline'],
             $greeting['displayName'],
+            array_slice($unreadQuestionResponses, 0, 5),
         );
     }
 
