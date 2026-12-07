@@ -18,6 +18,7 @@ final class ApplicationSubmissionBlockerPresenter
 
         if (str_starts_with($blocker, 'document_missing:')) {
             $requirementId = self::suffixId($blocker);
+
             return [
                 'code' => $blocker,
                 'label' => 'Upload a required document',
@@ -31,6 +32,7 @@ final class ApplicationSubmissionBlockerPresenter
 
         if (str_starts_with($blocker, 'document_scan_pending:')) {
             $requirementId = self::suffixId($blocker);
+
             return [
                 'code' => $blocker,
                 'label' => 'Document security scan in progress',
@@ -46,6 +48,7 @@ final class ApplicationSubmissionBlockerPresenter
             || str_starts_with($blocker, 'document_scan_not_clean:')
         ) {
             $requirementId = self::suffixId($blocker);
+
             return [
                 'code' => $blocker,
                 'label' => 'Replace a document that failed security scan',
@@ -59,6 +62,7 @@ final class ApplicationSubmissionBlockerPresenter
 
         if (str_starts_with($blocker, 'document_not_acceptable:')) {
             $requirementId = self::suffixId($blocker);
+
             return [
                 'code' => $blocker,
                 'label' => 'Update a document that cannot be submitted',
