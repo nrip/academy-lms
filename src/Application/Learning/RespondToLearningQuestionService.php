@@ -9,7 +9,9 @@ use Academy\Application\Courses\CourseAdminAccessGuard;
 use Academy\Application\RBAC\AuthorizationService;
 use Academy\Domain\Audit\LearningAuditPayload;
 use Academy\Domain\Exception\AuthenticationException;
+use Academy\Domain\Exception\DomainRuleException;
 use Academy\Domain\Exception\NotFoundException;
+use Academy\Domain\Learning\LearningQuestionAudience;
 use Academy\Domain\Learning\LearningQuestionBodyPolicy;
 use Academy\Domain\Learning\LearningQuestionRepository;
 use Academy\Domain\Learning\LearningQuestionResponseAuthorRole;
@@ -43,6 +45,9 @@ final class RespondToLearningQuestionService
         $question = $this->questions->findById($questionId);
         if ($question === null) {
             throw new NotFoundException('Question not found.');
+        }
+        if ($question->audience === LearningQuestionAudience::ACADEMY) {
+            throw new DomainRuleException('Academy questions are answered from the academy inbox.');
         }
 
         $at = new DateTimeImmutable('now', new DateTimeZone('UTC'));

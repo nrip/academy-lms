@@ -64,6 +64,9 @@ final class NavigationMenuBuilder
             if ($this->authorization->check($auth, 'notification.view')) {
                 $items[] = ['label' => 'Notifications', 'href' => PostLoginDestinationResolver::NOTIFICATION_OPS];
             }
+            if ($this->authorization->check($auth, 'learning.question.respond_academy')) {
+                $items[] = ['label' => 'Academy Q&A', 'href' => '/admin/academy-questions'];
+            }
             if ($this->authorization->check($auth, 'course.view_assigned')) {
                 $items[] = ['label' => 'Faculty', 'href' => PostLoginDestinationResolver::FACULTY_HOME];
                 $items[] = ['label' => 'Course Admin', 'href' => PostLoginDestinationResolver::COURSE_ADMIN];

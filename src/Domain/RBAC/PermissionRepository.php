@@ -19,4 +19,11 @@ interface PermissionRepository
      * @throws \Throwable on store failure — map to 503
      */
     public function permissionKeysForRoleKey(string $roleKey): array;
+
+    /**
+     * Active users who currently hold the permission via an active role assignment.
+     *
+     * @return list<int>
+     */
+    public function listUserIdsWithPermission(string $permissionKey): array;
 }

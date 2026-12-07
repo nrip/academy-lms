@@ -24,6 +24,7 @@ final class TransactionalNotificationEventTypes
     public const QUESTION_ASKED = 'learning.question.asked';
     public const QUESTION_RESPONDED = 'learning.question.responded';
     public const QUESTION_PEER_REPLIED = 'learning.question.peer_replied';
+    public const QUESTION_ACADEMY_REPLIED = 'learning.question.academy_replied';
 
     /** @return list<string> */
     public static function all(): array
@@ -43,6 +44,7 @@ final class TransactionalNotificationEventTypes
             self::QUESTION_ASKED,
             self::QUESTION_RESPONDED,
             self::QUESTION_PEER_REPLIED,
+            self::QUESTION_ACADEMY_REPLIED,
         ];
     }
 
@@ -59,6 +61,7 @@ final class TransactionalNotificationEventTypes
     public static function isQuestionReplyToAsker(string $eventType): bool
     {
         return $eventType === self::QUESTION_RESPONDED
-            || $eventType === self::QUESTION_PEER_REPLIED;
+            || $eventType === self::QUESTION_PEER_REPLIED
+            || $eventType === self::QUESTION_ACADEMY_REPLIED;
     }
 }

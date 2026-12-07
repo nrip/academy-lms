@@ -1,6 +1,6 @@
 # Community Q&A + Forum — implementation plan
 
-**Status:** Decision Log approved (`LX-QA-5`…`7`, `COM-FORUM-1`, `NOTIF-QA-UX-1`); Slices A–C shipped.  
+**Status:** Decision Log approved (`LX-QA-5`…`7`, `COM-FORUM-1`, `NOTIF-QA-UX-1`); Slices A–D shipped.  
 **Date:** 2026-12-06  
 **Authority:** SRS v6.1 wins on conflict for Application/Payment/Enrolment/CourseVersion. This plan extends Learning Q&A and adds an in-LMS forum per Decision Log. SupportTicket (`REQ-SUP-*`) remains out of this build.  
 **Related:** [`LEARNING_QA_DESIGN.md`](./LEARNING_QA_DESIGN.md), [`DECISION_LOG.md`](./DECISION_LOG.md)
@@ -48,10 +48,10 @@ Unread replies: dashboard “Responses for you” + header notification badge �
 **Rules:** Active enrolment on same `course_id` required to reply; asker cannot peer-reply own thread; instructors labelled; one helpful mark by asker; `learning.question.peer_replied` inbox/mail.  
 **Acceptance:** Peer can answer; asker marks helpful; Finance/Reviewer 403.
 
-### Slice D — Ask the academy (`LX-QA-7`)
-**DB:** audience `academy`; staff queue routes (no SLA).  
-**Permissions:** `learning.question.respond_academy` for Super Admin.  
-**Acceptance:** Private to asker + staff; categories as display tags only (enrolment/schedule/certificate/payment); not SupportTicket.
+### Slice D — Ask the academy (`LX-QA-7`) — implemented 2026-12-07
+**DB:** `learning_questions.category` (enrolment/schedule/certificate/payment); permission `learning.question.respond_academy` (Super Admin).  
+**UI:** Topic selector when Ask the academy; staff inbox `/admin/academy-questions` (no SLA); `learning.question.academy_replied` to asker.  
+**Acceptance:** Private to asker + staff; categories as display tags only; not SupportTicket; Finance/Reviewer 403.
 
 ### Slice E — Community Forum (`COM-FORUM-1`)
 **DB:** `forum_threads`, `forum_posts`, `forum_follows`, `forum_reports` (names finalised in WP).  

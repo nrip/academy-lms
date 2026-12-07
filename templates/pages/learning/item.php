@@ -270,6 +270,9 @@ ob_start();
                             </div>
                             <p class="small text-muted mb-2">
                                 <?= $e->html(($thread->isOwn ? 'You' : $thread->askerName) . ' · ' . $thread->visibilityCopy) ?>
+                                <?php if ($thread->categoryLabel !== null): ?>
+                                    · <?= $e->html($thread->categoryLabel) ?>
+                                <?php endif; ?>
                             </p>
                             <p class="mb-3"><?= nl2br($e->html($thread->body), false) ?></p>
                             <?php foreach ($thread->responses as $response): ?>
@@ -343,6 +346,16 @@ ob_start();
                             <?= $e->html(\Academy\Domain\Learning\LearningQuestionAudience::visibilityCopy('instructor')) ?>
                         </p>
                     </fieldset>
+                    <div class="mb-3 d-none" id="qa-category-wrap">
+                        <label class="form-label" for="qa-category"><?= $e->html('Topic') ?></label>
+                        <select class="form-select" id="qa-category" name="category">
+                            <option value=""><?= $e->html('Choose a topic') ?></option>
+                            <?php foreach (\Academy\Domain\Learning\LearningQuestionCategory::ALL as $categoryKey): ?>
+                                <option value="<?= $e->attr($categoryKey) ?>"><?= $e->html(\Academy\Domain\Learning\LearningQuestionCategory::label($categoryKey)) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <p class="small text-muted mb-0 mt-1"><?= $e->html('Topics help academy staff sort your question. This is not a support ticket.') ?></p>
+                    </div>
                     <label class="form-label" for="qa-body"><?= $e->html('Your question') ?></label>
                     <textarea class="form-control mb-2" id="qa-body" name="body" rows="4" maxlength="2000" required></textarea>
                     <button type="submit" class="btn btn-outline-primary"><?= $e->html('Send question') ?></button>
@@ -355,12 +368,28 @@ ob_start();
                         }
                         if (!form) return;
                         var hint = form.querySelector('#qa-audience-hint');
+                        var categoryWrap = form.querySelector('#qa-category-wrap');
+                        var categorySelect = form.querySelector('#qa-category');
                         if (!hint) return;
+                        function syncAudience() {
+                            var selected = form.querySelector('input[name="audience"]:checked');
+                            if (!selected) return;
+                            hint.textContent = selected.getAttribute('data-visibility') || '';
+                            var isAcademy = selected.value === 'academy';
+                            if (categoryWrap) {
+                                categoryWrap.classList.toggle('d-none', !isAcademy);
+                            }
+                            if (categorySelect) {
+                                categorySelect.required = isAcademy;
+                                if (!isAcademy) {
+                                    categorySelect.value = '';
+                                }
+                            }
+                        }
                         form.querySelectorAll('input[name="audience"]').forEach(function (radio) {
-                            radio.addEventListener('change', function () {
-                                hint.textContent = radio.getAttribute('data-visibility') || '';
-                            });
+                            radio.addEventListener('change', syncAudience);
                         });
+                        syncAudience();
                     })();
                 </script>
             <?php endif; ?>

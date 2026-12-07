@@ -245,7 +245,10 @@ final class NotificationContextResolver
         ];
 
         if ($message->eventType === TransactionalNotificationEventTypes::QUESTION_ASKED) {
-            $variables['question_link'] = $base . '/faculty/questions/' . $questionId;
+            $audience = isset($payload['audience']) ? (string) $payload['audience'] : '';
+            $variables['question_link'] = $audience === 'academy'
+                ? $base . '/admin/academy-questions/' . $questionId
+                : $base . '/faculty/questions/' . $questionId;
         } else {
             $variables['lesson_link'] = $base . '/learning/enrolments/'
                 . (int) $row['enrolment_id'] . '/items/' . (int) $row['content_id'];

@@ -16,6 +16,7 @@ final class FacultyQuestionQueueItemView
         public readonly string $learnerName,
         public readonly string $status,
         public readonly string $statusLabel,
+        public readonly ?string $categoryLabel,
         public readonly DateTimeImmutable $askedAt,
     ) {
     }

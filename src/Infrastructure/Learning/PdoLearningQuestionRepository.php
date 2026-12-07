@@ -16,8 +16,8 @@ use PDO;
 final class PdoLearningQuestionRepository implements LearningQuestionRepository
 {
     private const COLUMNS = 'question_id, enrolment_id, content_id, course_id, course_version_id, batch_id,
-        module_id, asked_by_user_id, body, audience, status, asked_at, first_responded_at, helpful_response_id,
-        closed_at, closed_by_user_id, created_at, updated_at';
+        module_id, asked_by_user_id, body, audience, category, status, asked_at, first_responded_at,
+        helpful_response_id, closed_at, closed_by_user_id, created_at, updated_at';
 
     public function __construct(
         private readonly ConnectionFactory $connections,
@@ -31,14 +31,17 @@ final class PdoLearningQuestionRepository implements LearningQuestionRepository
         $audience = LearningQuestionAudience::normalize(
             isset($data['audience']) && is_string($data['audience']) ? $data['audience'] : null,
         );
+        $category = array_key_exists('category', $data) && is_string($data['category']) && $data['category'] !== ''
+            ? $data['category']
+            : null;
         $stmt = $pdo->prepare(
             'INSERT INTO learning_questions (
                 enrolment_id, content_id, course_id, course_version_id, batch_id, module_id,
-                asked_by_user_id, body, audience, status, asked_at, first_responded_at, closed_at,
+                asked_by_user_id, body, audience, category, status, asked_at, first_responded_at, closed_at,
                 closed_by_user_id, created_at, updated_at
              ) VALUES (
                 :enrolment_id, :content_id, :course_id, :course_version_id, :batch_id, :module_id,
-                :asked_by_user_id, :body, :audience, :status, :asked_at, NULL, NULL,
+                :asked_by_user_id, :body, :audience, :category, :status, :asked_at, NULL, NULL,
                 NULL, :created_at, :updated_at
              )',
         );
@@ -52,6 +55,7 @@ final class PdoLearningQuestionRepository implements LearningQuestionRepository
             'asked_by_user_id' => $data['asked_by_user_id'],
             'body' => $data['body'],
             'audience' => $audience,
+            'category' => $category,
             'status' => LearningQuestionStatus::OPEN,
             'asked_at' => $at,
             'created_at' => $at,
@@ -203,6 +207,22 @@ final class PdoLearningQuestionRepository implements LearningQuestionRepository
         return $stmt->rowCount() > 0;
     }
 
+    public function listAcademy(int $limit = 50): array
+    {
+        $limit = max(1, min(100, $limit));
+        $pdo = $this->connections->connection();
+        $stmt = $pdo->prepare(
+            'SELECT ' . self::COLUMNS . ' FROM learning_questions
+             WHERE audience = :audience
+             ORDER BY CASE status WHEN \'open\' THEN 0 WHEN \'answered\' THEN 1 ELSE 2 END,
+                      asked_at DESC, question_id DESC
+             LIMIT ' . $limit,
+        );
+        $stmt->execute(['audience' => LearningQuestionAudience::ACADEMY]);
+
+        return array_values(array_map(fn (array $row): LearningQuestion => $this->map($row), $stmt->fetchAll(PDO::FETCH_ASSOC)));
+    }
+
     /**
      * @param list<int> $courseIds
      * @return list<LearningQuestion>
@@ -249,6 +269,9 @@ final class PdoLearningQuestionRepository implements LearningQuestionRepository
             askedByUserId: (int) $row['asked_by_user_id'],
             body: (string) $row['body'],
             audience: (string) ($row['audience'] ?? LearningQuestionAudience::INSTRUCTOR),
+            category: isset($row['category']) && $row['category'] !== null && $row['category'] !== ''
+                ? (string) $row['category']
+                : null,
             status: (string) $row['status'],
             askedAt: new DateTimeImmutable((string) $row['asked_at'], new DateTimeZone('UTC')),
             firstRespondedAt: $row['first_responded_at'] !== null

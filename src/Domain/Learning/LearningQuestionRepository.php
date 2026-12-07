@@ -19,6 +19,7 @@ interface LearningQuestionRepository
      *   asked_by_user_id: int,
      *   body: string,
      *   audience: string,
+     *   category: ?string,
      *   asked_at: DateTimeImmutable
      * } $data
      */
@@ -64,4 +65,9 @@ interface LearningQuestionRepository
      * Sets helpful_response_id once. Returns false when already set to a different response.
      */
     public function markHelpfulResponse(int $questionId, int $responseId, DateTimeImmutable $at): bool;
+
+    /**
+     * @return list<LearningQuestion>
+     */
+    public function listAcademy(int $limit = 50): array;
 }

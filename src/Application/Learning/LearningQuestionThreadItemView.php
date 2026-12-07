@@ -18,6 +18,7 @@ final class LearningQuestionThreadItemView
         public readonly string $statusLabel,
         public readonly string $audience,
         public readonly string $audienceLabel,
+        public readonly ?string $categoryLabel,
         public readonly string $visibilityCopy,
         public readonly string $askerName,
         public readonly bool $isOwn,

@@ -10,6 +10,7 @@ use Academy\Application\Learning\LearnerPlayerQueryService;
 use Academy\Application\Learning\LearningQuestionQueryService;
 use Academy\Application\Learning\MarkHelpfulLearningQuestionResponseService;
 use Academy\Application\Learning\ReplyToClassmatesQuestionService;
+use Academy\Application\Learning\RespondToAcademyQuestionService;
 use Academy\Application\Learning\RespondToLearningQuestionService;
 use Academy\Domain\Exception\AuthenticationException;
 use Academy\Domain\Exception\AuthorizationException;
@@ -31,6 +32,7 @@ final class LearningQuestionController
     public function __construct(
         private readonly AskLearningQuestionService $ask,
         private readonly RespondToLearningQuestionService $respond,
+        private readonly RespondToAcademyQuestionService $academyRespond,
         private readonly ReplyToClassmatesQuestionService $peerReply,
         private readonly MarkHelpfulLearningQuestionResponseService $markHelpful,
         private readonly CloseLearningQuestionService $close,
@@ -50,10 +52,18 @@ final class LearningQuestionController
         $parsed = $request->getParsedBody();
         $body = is_array($parsed) ? (string) ($parsed['body'] ?? '') : '';
         $audience = is_array($parsed) ? (string) ($parsed['audience'] ?? '') : '';
+        $category = is_array($parsed) ? (string) ($parsed['category'] ?? '') : '';
         $redirect = '/learning/enrolments/' . $enrolmentId . '/items/' . $contentId;
 
         try {
-            $this->ask->ask($this->auth($request), $enrolmentId, $contentId, $body, $audience !== '' ? $audience : null);
+            $this->ask->ask(
+                $this->auth($request),
+                $enrolmentId,
+                $contentId,
+                $body,
+                $audience !== '' ? $audience : null,
+                $category !== '' ? $category : null,
+            );
         } catch (ValidationException | DomainRuleException | ConflictException | AuthorizationException $exception) {
             return $this->learnerItemError($request, $enrolmentId, $contentId, $exception);
         }
@@ -119,6 +129,96 @@ final class LearningQuestionController
         }
 
         return new RedirectResponse($redirect . '?helpful=1', 303);
+    }
+
+    public function academyIndex(ServerRequestInterface $request): ResponseInterface
+    {
+        $questions = $this->questions->academyQueue($this->auth($request));
+        $html = $this->renderer->render('pages/admin/academy_questions/index', [
+            'title' => 'Academy Q&A',
+            'csrf' => $this->csrf($request),
+            'questions' => $questions,
+        ]);
+
+        return new HtmlResponse($html);
+    }
+
+    /**
+     * @param array<string, string> $args
+     */
+    public function academyShow(ServerRequestInterface $request, array $args): ResponseInterface
+    {
+        $questionId = (int) ($args['questionId'] ?? 0);
+        $params = $request->getQueryParams();
+        $flash = null;
+        if (isset($params['responded'])) {
+            $flash = 'Response posted.';
+        } elseif (isset($params['closed'])) {
+            $flash = 'Question closed.';
+        }
+
+        $detail = $this->questions->academyDetail($this->auth($request), $questionId);
+        $html = $this->renderer->render('pages/admin/academy_questions/show', [
+            'title' => 'Academy question',
+            'csrf' => $this->csrf($request),
+            'detail' => $detail,
+            'flash' => $flash,
+            'error' => null,
+        ]);
+
+        return new HtmlResponse($html);
+    }
+
+    /**
+     * @param array<string, string> $args
+     */
+    public function academyRespond(ServerRequestInterface $request, array $args): ResponseInterface
+    {
+        $questionId = (int) ($args['questionId'] ?? 0);
+        $parsed = $request->getParsedBody();
+        $body = is_array($parsed) ? (string) ($parsed['body'] ?? '') : '';
+
+        try {
+            $this->academyRespond->respond($this->auth($request), $questionId, $body);
+        } catch (ValidationException | DomainRuleException | AuthorizationException | NotFoundException $exception) {
+            $detail = $this->questions->academyDetail($this->auth($request), $questionId);
+            $html = $this->renderer->render('pages/admin/academy_questions/show', [
+                'title' => 'Academy question',
+                'csrf' => $this->csrf($request),
+                'detail' => $detail,
+                'flash' => null,
+                'error' => $exception->getMessage(),
+            ]);
+
+            return new HtmlResponse($html, 422);
+        }
+
+        return new RedirectResponse('/admin/academy-questions/' . $questionId . '?responded=1', 303);
+    }
+
+    /**
+     * @param array<string, string> $args
+     */
+    public function academyClose(ServerRequestInterface $request, array $args): ResponseInterface
+    {
+        $questionId = (int) ($args['questionId'] ?? 0);
+
+        try {
+            $this->close->close($this->auth($request), $questionId);
+        } catch (ValidationException | DomainRuleException | AuthorizationException | NotFoundException $exception) {
+            $detail = $this->questions->academyDetail($this->auth($request), $questionId);
+            $html = $this->renderer->render('pages/admin/academy_questions/show', [
+                'title' => 'Academy question',
+                'csrf' => $this->csrf($request),
+                'detail' => $detail,
+                'flash' => null,
+                'error' => $exception->getMessage(),
+            ]);
+
+            return new HtmlResponse($html, 422);
+        }
+
+        return new RedirectResponse('/admin/academy-questions/' . $questionId . '?closed=1', 303);
     }
 
     /**

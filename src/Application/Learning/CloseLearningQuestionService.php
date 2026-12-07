@@ -11,6 +11,7 @@ use Academy\Domain\Audit\LearningAuditPayload;
 use Academy\Domain\Exception\AuthenticationException;
 use Academy\Domain\Exception\AuthorizationException;
 use Academy\Domain\Exception\NotFoundException;
+use Academy\Domain\Learning\LearningQuestionAudience;
 use Academy\Domain\Learning\LearningQuestionBodyPolicy;
 use Academy\Domain\Learning\LearningQuestionRepository;
 use Academy\Domain\Learning\LearningQuestionStatus;
@@ -42,16 +43,20 @@ final class CloseLearningQuestionService
         $at = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 
         $asAsker = $question->belongsToAsker($userId);
-        $asFaculty = false;
+        $asStaff = false;
         if (!$asAsker) {
-            $this->authorization->require($auth, 'learning.question.respond');
-            $this->access->requireCourseInScope($auth, $question->courseId, $at);
-            $asFaculty = true;
+            if ($question->audience === LearningQuestionAudience::ACADEMY) {
+                $this->authorization->require($auth, 'learning.question.respond_academy');
+            } else {
+                $this->authorization->require($auth, 'learning.question.respond');
+                $this->access->requireCourseInScope($auth, $question->courseId, $at);
+            }
+            $asStaff = true;
         } else {
             $this->authorization->require($auth, 'learning.question.view_own');
         }
 
-        if (!$asAsker && !$asFaculty) {
+        if (!$asAsker && !$asStaff) {
             throw new AuthorizationException('Not allowed to close this question.');
         }
 

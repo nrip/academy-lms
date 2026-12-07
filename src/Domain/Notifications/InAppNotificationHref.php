@@ -69,7 +69,7 @@ final class InAppNotificationHref
         if (in_array($path, ['/dashboard', '/courses', '/profile', '/faculty'], true)) {
             return true;
         }
-        foreach (['/applications/', '/learning/', '/certificates/', '/profile/', '/courses/', '/faculty/'] as $prefix) {
+        foreach (['/applications/', '/learning/', '/certificates/', '/profile/', '/courses/', '/faculty/', '/admin/'] as $prefix) {
             if (str_starts_with($path, $prefix)) {
                 return true;
             }

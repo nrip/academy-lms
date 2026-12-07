@@ -19,6 +19,7 @@ final class LearningQuestion
         public readonly int $askedByUserId,
         public readonly string $body,
         public readonly string $audience,
+        public readonly ?string $category,
         public readonly string $status,
         public readonly DateTimeImmutable $askedAt,
         public readonly ?DateTimeImmutable $firstRespondedAt,

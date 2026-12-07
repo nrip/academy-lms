@@ -58,4 +58,27 @@ final class PdoPermissionRepository implements PermissionRepository
 
         return $keys;
     }
+
+    public function listUserIdsWithPermission(string $permissionKey): array
+    {
+        $pdo = $this->connections->connection();
+        $stmt = $pdo->prepare(
+            'SELECT DISTINCT ur.user_id
+             FROM permissions p
+             INNER JOIN role_permissions rp ON rp.permission_id = p.permission_id
+             INNER JOIN user_roles ur ON ur.role_id = rp.role_id
+             WHERE p.permission_key = :permission_key
+               AND ur.current_marker = 1
+               AND ur.revoked_at IS NULL
+             ORDER BY ur.user_id ASC',
+        );
+        $stmt->execute(['permission_key' => $permissionKey]);
+        /** @var list<int> $ids */
+        $ids = [];
+        while (($row = $stmt->fetch(PDO::FETCH_ASSOC)) !== false) {
+            $ids[] = (int) $row['user_id'];
+        }
+
+        return $ids;
+    }
 }

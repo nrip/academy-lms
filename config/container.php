@@ -69,6 +69,7 @@ use Academy\Application\Learning\LearningQuestionQueryService;
 use Academy\Application\Learning\MarkContentCompleteService;
 use Academy\Application\Learning\MarkHelpfulLearningQuestionResponseService;
 use Academy\Application\Learning\ReplyToClassmatesQuestionService;
+use Academy\Application\Learning\RespondToAcademyQuestionService;
 use Academy\Application\Learning\RespondToLearningQuestionService;
 use Academy\Application\Notifications\AcademyEmailLayout;
 use Academy\Application\Notifications\AdditionalChannelDeliveryService;
@@ -996,12 +997,21 @@ return static function (): ContainerInterface {
             $c->get(ContentProgressRepository::class),
             $c->get(LearningQuestionRepository::class),
             $c->get(CourseAdminScopeAssignmentRepository::class),
+            $c->get(PermissionRepository::class),
             $c->get(PlayerAccessPolicy::class),
             $c->get(ModuleReleasePolicy::class),
             $c->get(OutboxWriter::class),
             $c->get(AuditService::class),
             $c->get(TransactionManager::class),
             $c->get(RateLimiter::class),
+        ),
+        RespondToAcademyQuestionService::class => static fn (ContainerInterface $c): RespondToAcademyQuestionService => new RespondToAcademyQuestionService(
+            $c->get(AuthorizationService::class),
+            $c->get(LearningQuestionRepository::class),
+            $c->get(LearningQuestionResponseRepository::class),
+            $c->get(OutboxWriter::class),
+            $c->get(AuditService::class),
+            $c->get(TransactionManager::class),
         ),
         ReplyToClassmatesQuestionService::class => static fn (ContainerInterface $c): ReplyToClassmatesQuestionService => new ReplyToClassmatesQuestionService(
             $c->get(AuthorizationService::class),
@@ -2280,6 +2290,22 @@ return static function (): ContainerInterface {
             /** @var RouteAccess $courseAdminAccess */
             $courseAdminAccess = $c->get(RouteAccess::class);
             $courseAdminAccess->requirePermission(
+                $router->get('/admin/academy-questions', [LearningQuestionController::class, 'academyIndex']),
+                'learning.question.respond_academy',
+            );
+            $courseAdminAccess->requirePermission(
+                $router->get('/admin/academy-questions/{questionId}', [LearningQuestionController::class, 'academyShow']),
+                'learning.question.respond_academy',
+            );
+            $courseAdminAccess->requirePermission(
+                $router->post('/admin/academy-questions/{questionId}/responses', [LearningQuestionController::class, 'academyRespond']),
+                'learning.question.respond_academy',
+            );
+            $courseAdminAccess->requirePermission(
+                $router->post('/admin/academy-questions/{questionId}/close', [LearningQuestionController::class, 'academyClose']),
+                'learning.question.respond_academy',
+            );
+            $courseAdminAccess->requirePermission(
                 $router->get('/admin/courses', [CourseAdminController::class, 'index']),
                 'course.view_assigned',
             );
@@ -2824,6 +2850,7 @@ return static function (): ContainerInterface {
         LearningQuestionController::class => static fn (ContainerInterface $c): LearningQuestionController => new LearningQuestionController(
             $c->get(AskLearningQuestionService::class),
             $c->get(RespondToLearningQuestionService::class),
+            $c->get(RespondToAcademyQuestionService::class),
             $c->get(ReplyToClassmatesQuestionService::class),
             $c->get(MarkHelpfulLearningQuestionResponseService::class),
             $c->get(CloseLearningQuestionService::class),

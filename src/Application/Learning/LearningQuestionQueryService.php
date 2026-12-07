@@ -15,6 +15,7 @@ use Academy\Domain\Identity\LearnerProfileRepository;
 use Academy\Domain\Learning\EnrolmentRepository;
 use Academy\Domain\Learning\LearningQuestion;
 use Academy\Domain\Learning\LearningQuestionAudience;
+use Academy\Domain\Learning\LearningQuestionCategory;
 use Academy\Domain\Learning\LearningQuestionRepository;
 use Academy\Domain\Learning\LearningQuestionResponseAuthorRole;
 use Academy\Domain\Learning\LearningQuestionResponseRepository;
@@ -141,12 +142,49 @@ final class LearningQuestionQueryService
         if ($question === null) {
             throw new NotFoundException('Question not found.');
         }
+        if ($question->audience === LearningQuestionAudience::ACADEMY) {
+            throw new NotFoundException('Question not found.');
+        }
 
         $at = new DateTimeImmutable('now', new DateTimeZone('UTC'));
         $this->access->requireCourseInScope($auth, $question->courseId, $at);
 
+        return $this->staffDetail($auth, $question, 'learning.question.respond');
+    }
+
+    /**
+     * @return list<FacultyQuestionQueueItemView>
+     */
+    public function academyQueue(AuthContext $auth): array
+    {
+        $this->requireUser($auth);
+        $this->authorization->require($auth, 'learning.question.respond_academy');
+
+        $items = [];
+        foreach ($this->questions->listAcademy(40) as $question) {
+            $items[] = $this->queueItem($question);
+        }
+
+        return $items;
+    }
+
+    public function academyDetail(AuthContext $auth, int $questionId): FacultyQuestionDetailView
+    {
+        $this->requireUser($auth);
+        $this->authorization->require($auth, 'learning.question.respond_academy');
+
+        $question = $this->questions->findById($questionId);
+        if ($question === null || $question->audience !== LearningQuestionAudience::ACADEMY) {
+            throw new NotFoundException('Question not found.');
+        }
+
+        return $this->staffDetail($auth, $question, 'learning.question.respond_academy');
+    }
+
+    private function staffDetail(AuthContext $auth, LearningQuestion $question, string $respondPermission): FacultyQuestionDetailView
+    {
         $labels = $this->contextLabels($question);
-        $canRespond = !$question->isClosed() && $this->authorization->check($auth, 'learning.question.respond');
+        $canRespond = !$question->isClosed() && $this->authorization->check($auth, $respondPermission);
 
         return new FacultyQuestionDetailView(
             questionId: $question->questionId,
@@ -157,6 +195,7 @@ final class LearningQuestionQueryService
             body: $question->body,
             status: $question->status,
             statusLabel: $this->statusLabel($question->status),
+            categoryLabel: $question->category !== null ? LearningQuestionCategory::label($question->category) : null,
             askedAt: $question->askedAt,
             canRespond: $canRespond,
             canClose: !$question->isClosed(),
@@ -180,6 +219,7 @@ final class LearningQuestionQueryService
             statusLabel: $this->statusLabel($question->status),
             audience: $question->audience,
             audienceLabel: LearningQuestionAudience::label($question->audience),
+            categoryLabel: $question->category !== null ? LearningQuestionCategory::label($question->category) : null,
             visibilityCopy: LearningQuestionAudience::visibilityCopy($question->audience),
             askerName: $this->displayName($question->askedByUserId),
             isOwn: $isOwn,
@@ -202,6 +242,7 @@ final class LearningQuestionQueryService
             learnerName: $this->displayName($question->askedByUserId),
             status: $question->status,
             statusLabel: $this->statusLabel($question->status),
+            categoryLabel: $question->category !== null ? LearningQuestionCategory::label($question->category) : null,
             askedAt: $question->askedAt,
         );
     }

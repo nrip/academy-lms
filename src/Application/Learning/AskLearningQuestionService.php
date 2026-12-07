@@ -20,11 +20,13 @@ use Academy\Domain\Learning\ContentProgressRepository;
 use Academy\Domain\Learning\EnrolmentRepository;
 use Academy\Domain\Learning\LearningQuestionAudience;
 use Academy\Domain\Learning\LearningQuestionBodyPolicy;
+use Academy\Domain\Learning\LearningQuestionCategory;
 use Academy\Domain\Learning\LearningQuestionRepository;
 use Academy\Domain\Learning\ModuleReleasePolicy;
 use Academy\Domain\Learning\PlayerAccessPolicy;
 use Academy\Domain\Notifications\TransactionalNotificationEventTypes;
 use Academy\Domain\Outbox\OutboxWriter;
+use Academy\Domain\RBAC\PermissionRepository;
 use Academy\Domain\Security\AuthContext;
 use Academy\Infrastructure\Database\TransactionManager;
 use DateTimeImmutable;
@@ -40,6 +42,7 @@ final class AskLearningQuestionService
         private readonly ContentProgressRepository $progress,
         private readonly LearningQuestionRepository $questions,
         private readonly CourseAdminScopeAssignmentRepository $scopes,
+        private readonly PermissionRepository $permissions,
         private readonly PlayerAccessPolicy $accessPolicy,
         private readonly ModuleReleasePolicy $releasePolicy,
         private readonly OutboxWriter $outbox,
@@ -55,6 +58,7 @@ final class AskLearningQuestionService
         int $contentId,
         string $body,
         ?string $audience = null,
+        ?string $category = null,
     ): int {
         $userId = $this->requireUser($auth);
         $this->authorization->require($auth, 'learning.question.create_own');
@@ -105,6 +109,7 @@ final class AskLearningQuestionService
 
         $normalized = LearningQuestionBodyPolicy::normalize($body);
         $audienceNormalized = LearningQuestionAudience::normalize($audience);
+        $categoryNormalized = LearningQuestionCategory::normalizeForAudience($audienceNormalized, $category);
         $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 
         return $this->transactions->run(function () use (
@@ -114,6 +119,7 @@ final class AskLearningQuestionService
             $userId,
             $normalized,
             $audienceNormalized,
+            $categoryNormalized,
             $now,
         ): int {
             $questionId = $this->questions->insert([
@@ -126,11 +132,32 @@ final class AskLearningQuestionService
                 'asked_by_user_id' => $userId,
                 'body' => $normalized,
                 'audience' => $audienceNormalized,
+                'category' => $categoryNormalized,
                 'asked_at' => $now,
             ]);
 
-            // Academy audience waits for staff inbox (Slice D); do not notify course faculty.
-            if ($audienceNormalized !== LearningQuestionAudience::ACADEMY) {
+            if ($audienceNormalized === LearningQuestionAudience::ACADEMY) {
+                $recipientIds = $this->permissions->listUserIdsWithPermission('learning.question.respond_academy');
+                foreach ($recipientIds as $recipientUserId) {
+                    if ($recipientUserId === $userId) {
+                        continue;
+                    }
+                    $this->outbox->enqueue(
+                        TransactionalNotificationEventTypes::QUESTION_ASKED,
+                        'learning_question',
+                        (string) $questionId,
+                        [
+                            'question_id' => $questionId,
+                            'enrolment_id' => $enrolment->enrolmentId,
+                            'content_id' => $target->contentId,
+                            'course_id' => $enrolment->courseId,
+                            'audience' => $audienceNormalized,
+                            'recipient_user_id' => $recipientUserId,
+                        ],
+                        TransactionalNotificationEventTypes::QUESTION_ASKED . ':' . $questionId . ':' . $recipientUserId,
+                    );
+                }
+            } else {
                 $recipientIds = $this->scopes->listActiveAdminUserIdsForCourse($enrolment->courseId, $now);
                 foreach ($recipientIds as $recipientUserId) {
                     $this->outbox->enqueue(
@@ -162,6 +189,7 @@ final class AskLearningQuestionService
                         'user_id' => $userId,
                         'status' => 'open',
                         'audience' => $audienceNormalized,
+                        'category' => $categoryNormalized,
                         'question_id' => $questionId,
                     ],
                 ),

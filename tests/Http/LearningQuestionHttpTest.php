@@ -256,6 +256,7 @@ final class LearningQuestionHttpTest extends TestCase
             [
                 'body' => 'When does my certificate get issued by the academy?',
                 'audience' => 'academy',
+                'category' => 'certificate',
             ],
         );
         self::assertSame(303, $academyAsk->getStatusCode());
@@ -460,6 +461,117 @@ final class LearningQuestionHttpTest extends TestCase
             $learnerBoot,
         );
         self::assertSame(409, $secondMark->getStatusCode());
+    }
+
+    public function testAcademyAudienceGoesToStaffInboxAndFinanceIsDenied(): void
+    {
+        $learner = DatabaseTestCase::applicantFixture();
+        $staff = DatabaseTestCase::superAdminFixture();
+        $finance = DatabaseTestCase::financeFixture();
+        $faculty = DatabaseTestCase::courseAdminFixture();
+
+        $course = DatabaseTestCase::seedPublishedCourseWithCurriculum(['Intro lesson']);
+        $enrolment = DatabaseTestCase::seedActiveEnrolment(
+            $learner['user_id'],
+            $course['course_id'],
+            $course['version_id'],
+        );
+        $this->assign($faculty['user_id'], (int) $course['course_id']);
+
+        $enrolmentId = (int) $enrolment['enrolment_id'];
+        $contentId = (int) $course['content_ids'][0];
+        $learnerBoot = DatabaseTestCase::bindSessionForUser(
+            $learner['user_id'],
+            $learner['auth_version'],
+            AuthStage::FULLY_AUTHENTICATED,
+        );
+        $staffBoot = DatabaseTestCase::bindSessionForUser(
+            $staff['user_id'],
+            $staff['auth_version'],
+            AuthStage::FULLY_AUTHENTICATED,
+        );
+        $financeBoot = DatabaseTestCase::bindSessionForUser(
+            $finance['user_id'],
+            $finance['auth_version'],
+            AuthStage::FULLY_AUTHENTICATED,
+        );
+        $facultyBoot = DatabaseTestCase::bindSessionForUser(
+            $faculty['user_id'],
+            $faculty['auth_version'],
+            AuthStage::FULLY_AUTHENTICATED,
+        );
+
+        $ask = $this->request(
+            'POST',
+            '/learning/enrolments/' . $enrolmentId . '/items/' . $contentId . '/questions',
+            $learnerBoot,
+            [
+                'body' => 'When will my certificate be ready after I finish?',
+                'audience' => 'academy',
+                'category' => 'certificate',
+            ],
+        );
+        self::assertSame(303, $ask->getStatusCode());
+
+        $pdo = DatabaseTestCase::pdo();
+        $questionId = (int) $pdo->query(
+            "SELECT question_id FROM learning_questions WHERE audience = 'academy' ORDER BY question_id DESC LIMIT 1",
+        )->fetchColumn();
+        self::assertGreaterThan(0, $questionId);
+        self::assertSame(
+            'certificate',
+            (string) $pdo->query('SELECT category FROM learning_questions WHERE question_id = ' . $questionId)->fetchColumn(),
+        );
+
+        $askedEvents = $pdo->prepare(
+            'SELECT COUNT(*) FROM outbox_messages WHERE event_type = :type AND idempotency_key = :key',
+        );
+        $askedEvents->execute([
+            'type' => TransactionalNotificationEventTypes::QUESTION_ASKED,
+            'key' => TransactionalNotificationEventTypes::QUESTION_ASKED . ':' . $questionId . ':' . $staff['user_id'],
+        ]);
+        self::assertSame(1, (int) $askedEvents->fetchColumn());
+
+        $facultyHome = (string) $this->request('GET', '/faculty', $facultyBoot)->getBody();
+        self::assertStringNotContainsString('/faculty/questions/' . $questionId, $facultyHome);
+
+        $inbox = $this->request('GET', '/admin/academy-questions', $staffBoot);
+        self::assertSame(200, $inbox->getStatusCode());
+        $inboxBody = (string) $inbox->getBody();
+        self::assertStringContainsString('Ask the academy', $inboxBody);
+        self::assertStringContainsString('/admin/academy-questions/' . $questionId, $inboxBody);
+        self::assertStringContainsString('Certificate', $inboxBody);
+
+        self::assertSame(403, $this->request('GET', '/admin/academy-questions', $financeBoot)->getStatusCode());
+        self::assertSame(403, $this->request('GET', '/admin/academy-questions/' . $questionId, $financeBoot)->getStatusCode());
+
+        $respond = $this->request(
+            'POST',
+            '/admin/academy-questions/' . $questionId . '/responses',
+            $staffBoot,
+            ['body' => 'Certificates issue after completion checks finish.'],
+        );
+        self::assertSame(303, $respond->getStatusCode());
+
+        $responseId = (int) $pdo->query(
+            'SELECT response_id FROM learning_question_responses WHERE question_id = ' . $questionId . ' ORDER BY response_id DESC LIMIT 1',
+        )->fetchColumn();
+        $academyEvents = $pdo->prepare(
+            'SELECT COUNT(*) FROM outbox_messages WHERE event_type = :type AND idempotency_key = :key',
+        );
+        $academyEvents->execute([
+            'type' => TransactionalNotificationEventTypes::QUESTION_ACADEMY_REPLIED,
+            'key' => TransactionalNotificationEventTypes::QUESTION_ACADEMY_REPLIED . ':' . $questionId . ':' . $responseId,
+        ]);
+        self::assertSame(1, (int) $academyEvents->fetchColumn());
+
+        $learnerView = (string) $this->request(
+            'GET',
+            '/learning/enrolments/' . $enrolmentId . '/items/' . $contentId,
+            $learnerBoot,
+        )->getBody();
+        self::assertStringContainsString('Certificates issue after completion checks finish.', $learnerView);
+        self::assertStringContainsString('Certificate', $learnerView);
     }
 
     private function assign(int $adminUserId, int $courseId): void

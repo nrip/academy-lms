@@ -20,6 +20,7 @@ final class FacultyQuestionDetailView
         public readonly string $body,
         public readonly string $status,
         public readonly string $statusLabel,
+        public readonly ?string $categoryLabel,
         public readonly DateTimeImmutable $askedAt,
         public readonly bool $canRespond,
         public readonly bool $canClose,
