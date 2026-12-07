@@ -18,9 +18,11 @@ final class LearningQuestion
         public readonly int $moduleId,
         public readonly int $askedByUserId,
         public readonly string $body,
+        public readonly string $audience,
         public readonly string $status,
         public readonly DateTimeImmutable $askedAt,
         public readonly ?DateTimeImmutable $firstRespondedAt,
+        public readonly ?int $helpfulResponseId,
         public readonly ?DateTimeImmutable $closedAt,
         public readonly ?int $closedByUserId,
         public readonly DateTimeImmutable $createdAt,
@@ -41,5 +43,19 @@ final class LearningQuestion
     public function belongsToAsker(int $userId): bool
     {
         return $this->askedByUserId === $userId;
+    }
+
+    public function isVisibleToLearner(int $viewerUserId): bool
+    {
+        if ($this->belongsToAsker($viewerUserId)) {
+            return true;
+        }
+
+        return $this->audience === LearningQuestionAudience::CLASSMATES;
+    }
+
+    public function isClassmatesAudience(): bool
+    {
+        return $this->audience === LearningQuestionAudience::CLASSMATES;
     }
 }

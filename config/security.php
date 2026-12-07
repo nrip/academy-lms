@@ -60,6 +60,7 @@ return static function (
         'admin.mutation' => ['limit' => 60, 'window_seconds' => 60, 'failure' => 'fail_closed'],
         'public.catalogue' => ['limit' => 300, 'window_seconds' => 60, 'failure' => 'fail_open'],
         'learning.question.create' => ['limit' => 10, 'window_seconds' => 60 * 60, 'failure' => 'fail_closed'],
+        'learning.question.peer_reply' => ['limit' => 20, 'window_seconds' => 60 * 60, 'failure' => 'fail_closed'],
     ];
 
     // Exact-match only (no prefix/wildcard support in RateLimitMiddleware) — dynamic

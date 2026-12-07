@@ -18,6 +18,7 @@ use Academy\Domain\Exception\DomainRuleException;
 use Academy\Domain\Exception\NotFoundException;
 use Academy\Domain\Learning\ContentProgressRepository;
 use Academy\Domain\Learning\EnrolmentRepository;
+use Academy\Domain\Learning\LearningQuestionAudience;
 use Academy\Domain\Learning\LearningQuestionBodyPolicy;
 use Academy\Domain\Learning\LearningQuestionRepository;
 use Academy\Domain\Learning\ModuleReleasePolicy;
@@ -48,8 +49,13 @@ final class AskLearningQuestionService
     ) {
     }
 
-    public function ask(AuthContext $auth, int $enrolmentId, int $contentId, string $body): int
-    {
+    public function ask(
+        AuthContext $auth,
+        int $enrolmentId,
+        int $contentId,
+        string $body,
+        ?string $audience = null,
+    ): int {
         $userId = $this->requireUser($auth);
         $this->authorization->require($auth, 'learning.question.create_own');
         $this->rateLimiter->hit('learning.question.create', [
@@ -98,6 +104,7 @@ final class AskLearningQuestionService
         }
 
         $normalized = LearningQuestionBodyPolicy::normalize($body);
+        $audienceNormalized = LearningQuestionAudience::normalize($audience);
         $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 
         return $this->transactions->run(function () use (
@@ -106,6 +113,7 @@ final class AskLearningQuestionService
             $module,
             $userId,
             $normalized,
+            $audienceNormalized,
             $now,
         ): int {
             $questionId = $this->questions->insert([
@@ -117,24 +125,29 @@ final class AskLearningQuestionService
                 'module_id' => $module->moduleId,
                 'asked_by_user_id' => $userId,
                 'body' => $normalized,
+                'audience' => $audienceNormalized,
                 'asked_at' => $now,
             ]);
 
-            $recipientIds = $this->scopes->listActiveAdminUserIdsForCourse($enrolment->courseId, $now);
-            foreach ($recipientIds as $recipientUserId) {
-                $this->outbox->enqueue(
-                    TransactionalNotificationEventTypes::QUESTION_ASKED,
-                    'learning_question',
-                    (string) $questionId,
-                    [
-                        'question_id' => $questionId,
-                        'enrolment_id' => $enrolment->enrolmentId,
-                        'content_id' => $target->contentId,
-                        'course_id' => $enrolment->courseId,
-                        'recipient_user_id' => $recipientUserId,
-                    ],
-                    TransactionalNotificationEventTypes::QUESTION_ASKED . ':' . $questionId . ':' . $recipientUserId,
-                );
+            // Academy audience waits for staff inbox (Slice D); do not notify course faculty.
+            if ($audienceNormalized !== LearningQuestionAudience::ACADEMY) {
+                $recipientIds = $this->scopes->listActiveAdminUserIdsForCourse($enrolment->courseId, $now);
+                foreach ($recipientIds as $recipientUserId) {
+                    $this->outbox->enqueue(
+                        TransactionalNotificationEventTypes::QUESTION_ASKED,
+                        'learning_question',
+                        (string) $questionId,
+                        [
+                            'question_id' => $questionId,
+                            'enrolment_id' => $enrolment->enrolmentId,
+                            'content_id' => $target->contentId,
+                            'course_id' => $enrolment->courseId,
+                            'audience' => $audienceNormalized,
+                            'recipient_user_id' => $recipientUserId,
+                        ],
+                        TransactionalNotificationEventTypes::QUESTION_ASKED . ':' . $questionId . ':' . $recipientUserId,
+                    );
+                }
             }
 
             $this->audit->record(
@@ -148,6 +161,7 @@ final class AskLearningQuestionService
                         'course_id' => $enrolment->courseId,
                         'user_id' => $userId,
                         'status' => 'open',
+                        'audience' => $audienceNormalized,
                         'question_id' => $questionId,
                     ],
                 ),

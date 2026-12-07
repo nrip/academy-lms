@@ -12,6 +12,7 @@ use Academy\Domain\Exception\AuthenticationException;
 use Academy\Domain\Exception\NotFoundException;
 use Academy\Domain\Learning\LearningQuestionBodyPolicy;
 use Academy\Domain\Learning\LearningQuestionRepository;
+use Academy\Domain\Learning\LearningQuestionResponseAuthorRole;
 use Academy\Domain\Learning\LearningQuestionResponseRepository;
 use Academy\Domain\Learning\LearningQuestionStatus;
 use Academy\Domain\Notifications\TransactionalNotificationEventTypes;
@@ -55,6 +56,7 @@ final class RespondToLearningQuestionService
                 $userId,
                 $normalized,
                 $at,
+                LearningQuestionResponseAuthorRole::INSTRUCTOR,
             );
 
             $marked = $this->questions->markAnswered($question->questionId, $at);

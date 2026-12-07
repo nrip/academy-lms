@@ -76,6 +76,8 @@ final class LearningAuditPayload implements AuditPayload
             'status',
             'question_id',
             'response_id',
+            'audience',
+            'helpful_response_id',
             'course_id',
             'module_id',
             'bookmark_id',

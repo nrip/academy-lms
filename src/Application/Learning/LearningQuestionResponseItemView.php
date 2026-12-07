@@ -12,6 +12,10 @@ final class LearningQuestionResponseItemView
         public readonly int $responseId,
         public readonly string $body,
         public readonly string $responderName,
+        public readonly string $authorRole,
+        public readonly string $authorRoleLabel,
+        public readonly bool $isHelpful,
+        public readonly bool $canMarkHelpful,
         public readonly DateTimeImmutable $respondedAt,
     ) {
     }

@@ -23,6 +23,7 @@ final class TransactionalNotificationEventTypes
     public const CERTIFICATE_ISSUED = 'certificate.issued';
     public const QUESTION_ASKED = 'learning.question.asked';
     public const QUESTION_RESPONDED = 'learning.question.responded';
+    public const QUESTION_PEER_REPLIED = 'learning.question.peer_replied';
 
     /** @return list<string> */
     public static function all(): array
@@ -41,6 +42,7 @@ final class TransactionalNotificationEventTypes
             self::CERTIFICATE_ISSUED,
             self::QUESTION_ASKED,
             self::QUESTION_RESPONDED,
+            self::QUESTION_PEER_REPLIED,
         ];
     }
 
@@ -52,5 +54,11 @@ final class TransactionalNotificationEventTypes
     public static function writesLearnerInbox(string $eventType): bool
     {
         return $eventType !== self::QUESTION_ASKED;
+    }
+
+    public static function isQuestionReplyToAsker(string $eventType): bool
+    {
+        return $eventType === self::QUESTION_RESPONDED
+            || $eventType === self::QUESTION_PEER_REPLIED;
     }
 }

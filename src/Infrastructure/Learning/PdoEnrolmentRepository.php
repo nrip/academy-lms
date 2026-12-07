@@ -70,6 +70,25 @@ final class PdoEnrolmentRepository implements EnrolmentRepository
         return $row === false ? null : $this->mapRow($row);
     }
 
+    public function hasActiveEnrolmentOnCourse(int $userId, int $courseId): bool
+    {
+        $pdo = $this->connections->connection();
+        $stmt = $pdo->prepare(
+            'SELECT 1 FROM enrolments
+             WHERE user_id = :user_id
+               AND course_id = :course_id
+               AND lifecycle_status = :active
+             LIMIT 1',
+        );
+        $stmt->execute([
+            'user_id' => $userId,
+            'course_id' => $courseId,
+            'active' => EnrolmentLifecycleStatus::ACTIVE,
+        ]);
+
+        return $stmt->fetchColumn() !== false;
+    }
+
     public function insertCreated(
         string $publicReference,
         int $applicationId,

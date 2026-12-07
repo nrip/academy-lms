@@ -252,29 +252,56 @@ ob_start();
     <?php if ($canAsk || $questions !== []): ?>
         <section class="acad-panel mt-4" aria-labelledby="qa-heading">
             <h2 id="qa-heading" class="h5"><?= $e->html('Ask a question') ?></h2>
-            <p class="small text-muted mb-3"><?= $e->html('Private questions for your course faculty. This is not a discussion forum.') ?></p>
+            <p class="small text-muted mb-3"><?= $e->html('Choose who should see your question. Review existing questions on this lesson before posting a duplicate.') ?></p>
             <?php if ($questions === []): ?>
-                <p class="text-muted"><?= $e->html('You have not asked a question on this lesson yet.') ?></p>
+                <p class="text-muted"><?= $e->html('No questions on this lesson yet.') ?></p>
             <?php else: ?>
                 <ul class="list-unstyled mb-3">
                     <?php foreach ($questions as $thread): ?>
                         <li class="border rounded p-3 mb-3">
-                            <div class="d-flex justify-content-between gap-2 mb-2">
-                                <span class="badge text-bg-light border"><?= $e->html($thread->statusLabel) ?></span>
+                            <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+                                <div class="d-flex flex-wrap gap-2">
+                                    <span class="badge text-bg-light border"><?= $e->html($thread->statusLabel) ?></span>
+                                    <span class="badge text-bg-light border"><?= $e->html($thread->audienceLabel) ?></span>
+                                </div>
                                 <span class="small text-muted">
                                     <?= $e->html($thread->askedAt->setTimezone($indiaQa)->format('j M Y, g:i a') . ' IST') ?>
                                 </span>
                             </div>
+                            <p class="small text-muted mb-2">
+                                <?= $e->html(($thread->isOwn ? 'You' : $thread->askerName) . ' · ' . $thread->visibilityCopy) ?>
+                            </p>
                             <p class="mb-3"><?= nl2br($e->html($thread->body), false) ?></p>
                             <?php foreach ($thread->responses as $response): ?>
                                 <div class="border-start border-3 ps-3 mb-3">
-                                    <div class="small text-muted mb-1">
-                                        <?= $e->html('Response · ' . $response->responderName) ?>
-                                        · <?= $e->html($response->respondedAt->setTimezone($indiaQa)->format('j M Y, g:i a') . ' IST') ?>
+                                    <div class="d-flex flex-wrap justify-content-between gap-2 mb-1">
+                                        <div class="small text-muted">
+                                            <?= $e->html('Response · ' . $response->authorRoleLabel . ' · ' . $response->responderName) ?>
+                                            · <?= $e->html($response->respondedAt->setTimezone($indiaQa)->format('j M Y, g:i a') . ' IST') ?>
+                                            <?php if ($response->isHelpful): ?>
+                                                · <span class="badge text-bg-success"><?= $e->html('Helpful') ?></span>
+                                            <?php endif; ?>
+                                        </div>
+                                        <?php if ($response->canMarkHelpful): ?>
+                                            <form method="post"
+                                                  action="<?= $e->attr($base . '/items/' . (string) $detail->item->contentId . '/questions/' . (string) $thread->questionId . '/responses/' . (string) $response->responseId . '/helpful') ?>">
+                                                <input type="hidden" name="_csrf" value="<?= $e->attr($csrf) ?>">
+                                                <button type="submit" class="btn btn-sm btn-outline-success"><?= $e->html('Mark helpful') ?></button>
+                                            </form>
+                                        <?php endif; ?>
                                     </div>
                                     <p class="mb-0"><?= nl2br($e->html($response->body), false) ?></p>
                                 </div>
                             <?php endforeach; ?>
+                            <?php if ($thread->canReply): ?>
+                                <form method="post" class="mb-3"
+                                      action="<?= $e->attr($base . '/items/' . (string) $detail->item->contentId . '/questions/' . (string) $thread->questionId . '/peer-responses') ?>">
+                                    <input type="hidden" name="_csrf" value="<?= $e->attr($csrf) ?>">
+                                    <label class="form-label" for="qa-peer-<?= $e->attr((string) $thread->questionId) ?>"><?= $e->html('Reply as a classmate') ?></label>
+                                    <textarea class="form-control mb-2" id="qa-peer-<?= $e->attr((string) $thread->questionId) ?>" name="body" rows="3" maxlength="2000" required></textarea>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary"><?= $e->html('Post reply') ?></button>
+                                </form>
+                            <?php endif; ?>
                             <?php if ($thread->canClose): ?>
                                 <form method="post"
                                       action="<?= $e->attr($base . '/items/' . (string) $detail->item->contentId . '/questions/' . (string) $thread->questionId . '/close') ?>">
@@ -287,12 +314,55 @@ ob_start();
                 </ul>
             <?php endif; ?>
             <?php if ($canAsk): ?>
-                <form method="post" action="<?= $e->attr($base . '/items/' . (string) $detail->item->contentId . '/questions') ?>">
+                <form method="post" action="<?= $e->attr($base . '/items/' . (string) $detail->item->contentId . '/questions') ?>" class="acad-qa-ask">
                     <input type="hidden" name="_csrf" value="<?= $e->attr($csrf) ?>">
-                    <label class="form-label" for="qa-body"><?= $e->html('Ask a question') ?></label>
+                    <fieldset class="mb-3">
+                        <legend class="form-label mb-2"><?= $e->html('Who should see this?') ?></legend>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="radio" name="audience" id="qa-audience-instructor" value="instructor" checked
+                                   data-visibility="<?= $e->attr(\Academy\Domain\Learning\LearningQuestionAudience::visibilityCopy('instructor')) ?>">
+                            <label class="form-check-label" for="qa-audience-instructor">
+                                <?= $e->html(\Academy\Domain\Learning\LearningQuestionAudience::label('instructor')) ?>
+                            </label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="radio" name="audience" id="qa-audience-classmates" value="classmates"
+                                   data-visibility="<?= $e->attr(\Academy\Domain\Learning\LearningQuestionAudience::visibilityCopy('classmates')) ?>">
+                            <label class="form-check-label" for="qa-audience-classmates">
+                                <?= $e->html(\Academy\Domain\Learning\LearningQuestionAudience::label('classmates')) ?>
+                            </label>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="radio" name="audience" id="qa-audience-academy" value="academy"
+                                   data-visibility="<?= $e->attr(\Academy\Domain\Learning\LearningQuestionAudience::visibilityCopy('academy')) ?>">
+                            <label class="form-check-label" for="qa-audience-academy">
+                                <?= $e->html(\Academy\Domain\Learning\LearningQuestionAudience::label('academy')) ?>
+                            </label>
+                        </div>
+                        <p class="small text-muted mb-0" id="qa-audience-hint" aria-live="polite">
+                            <?= $e->html(\Academy\Domain\Learning\LearningQuestionAudience::visibilityCopy('instructor')) ?>
+                        </p>
+                    </fieldset>
+                    <label class="form-label" for="qa-body"><?= $e->html('Your question') ?></label>
                     <textarea class="form-control mb-2" id="qa-body" name="body" rows="4" maxlength="2000" required></textarea>
                     <button type="submit" class="btn btn-outline-primary"><?= $e->html('Send question') ?></button>
                 </form>
+                <script>
+                    (function () {
+                        var form = document.currentScript && document.currentScript.previousElementSibling;
+                        if (!form || !form.classList.contains('acad-qa-ask')) {
+                            form = document.querySelector('.acad-qa-ask');
+                        }
+                        if (!form) return;
+                        var hint = form.querySelector('#qa-audience-hint');
+                        if (!hint) return;
+                        form.querySelectorAll('input[name="audience"]').forEach(function (radio) {
+                            radio.addEventListener('change', function () {
+                                hint.textContent = radio.getAttribute('data-visibility') || '';
+                            });
+                        });
+                    })();
+                </script>
             <?php endif; ?>
         </section>
     <?php endif; ?>

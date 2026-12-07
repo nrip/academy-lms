@@ -14,7 +14,9 @@ use Academy\Domain\Exception\NotFoundException;
 use Academy\Domain\Identity\LearnerProfileRepository;
 use Academy\Domain\Learning\EnrolmentRepository;
 use Academy\Domain\Learning\LearningQuestion;
+use Academy\Domain\Learning\LearningQuestionAudience;
 use Academy\Domain\Learning\LearningQuestionRepository;
+use Academy\Domain\Learning\LearningQuestionResponseAuthorRole;
 use Academy\Domain\Learning\LearningQuestionResponseRepository;
 use Academy\Domain\Learning\LearningQuestionStatus;
 use Academy\Domain\Learning\PlayerAccessPolicy;
@@ -54,11 +56,11 @@ final class LearningQuestionQueryService
         $this->accessPolicy->assertCanAccessContent($enrolment, $userId);
 
         $threads = [];
-        foreach ($this->questions->listForEnrolmentAndContent($enrolmentId, $contentId) as $question) {
-            if (!$question->belongsToAsker($userId)) {
+        foreach ($this->questions->listVisibleForLesson($enrolment->courseId, $contentId, $userId) as $question) {
+            if (!$question->isVisibleToLearner($userId)) {
                 continue;
             }
-            $threads[] = $this->threadItem($question);
+            $threads[] = $this->threadItem($auth, $question, $userId);
         }
 
         return $threads;
@@ -96,7 +98,7 @@ final class LearningQuestionQueryService
                 ++$closed;
             }
             if (count($recent) < 5) {
-                $recent[] = $this->threadItem($question);
+                $recent[] = $this->threadItem($auth, $question, $userId);
             }
         }
 
@@ -158,20 +160,33 @@ final class LearningQuestionQueryService
             askedAt: $question->askedAt,
             canRespond: $canRespond,
             canClose: !$question->isClosed(),
-            responses: $this->responseViews($question->questionId),
+            responses: $this->responseViews($question, null),
         );
     }
 
-    private function threadItem(LearningQuestion $question): LearningQuestionThreadItemView
+    private function threadItem(AuthContext $auth, LearningQuestion $question, int $viewerUserId): LearningQuestionThreadItemView
     {
+        $isOwn = $question->belongsToAsker($viewerUserId);
+        $canReply = $question->isClassmatesAudience()
+            && !$question->isClosed()
+            && !$isOwn
+            && $this->authorization->check($auth, 'learning.question.reply_course')
+            && $this->enrolments->hasActiveEnrolmentOnCourse($viewerUserId, $question->courseId);
+
         return new LearningQuestionThreadItemView(
             questionId: $question->questionId,
             body: $question->body,
             status: $question->status,
             statusLabel: $this->statusLabel($question->status),
+            audience: $question->audience,
+            audienceLabel: LearningQuestionAudience::label($question->audience),
+            visibilityCopy: LearningQuestionAudience::visibilityCopy($question->audience),
+            askerName: $this->displayName($question->askedByUserId),
+            isOwn: $isOwn,
+            canReply: $canReply,
             askedAt: $question->askedAt,
-            canClose: !$question->isClosed(),
-            responses: $this->responseViews($question->questionId),
+            canClose: $isOwn && !$question->isClosed(),
+            responses: $this->responseViews($question, $viewerUserId),
         );
     }
 
@@ -194,14 +209,25 @@ final class LearningQuestionQueryService
     /**
      * @return list<LearningQuestionResponseItemView>
      */
-    private function responseViews(int $questionId): array
+    private function responseViews(LearningQuestion $question, ?int $viewerUserId): array
     {
+        $canMarkHelpful = $viewerUserId !== null
+            && $question->belongsToAsker($viewerUserId)
+            && $question->isClassmatesAudience()
+            && !$question->isClosed()
+            && $question->helpfulResponseId === null;
+
         $views = [];
-        foreach ($this->responses->listForQuestion($questionId) as $response) {
+        foreach ($this->responses->listForQuestion($question->questionId) as $response) {
+            $isHelpful = $question->helpfulResponseId === $response->responseId;
             $views[] = new LearningQuestionResponseItemView(
                 responseId: $response->responseId,
                 body: $response->body,
                 responderName: $this->displayName($response->respondedByUserId),
+                authorRole: $response->authorRole,
+                authorRoleLabel: LearningQuestionResponseAuthorRole::label($response->authorRole),
+                isHelpful: $isHelpful,
+                canMarkHelpful: $canMarkHelpful && !$isHelpful,
                 respondedAt: $response->respondedAt,
             );
         }

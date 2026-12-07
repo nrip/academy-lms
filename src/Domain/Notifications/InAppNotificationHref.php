@@ -21,7 +21,7 @@ final class InAppNotificationHref
                 return $certificate;
             }
         }
-        if ($eventType === TransactionalNotificationEventTypes::QUESTION_RESPONDED) {
+        if (TransactionalNotificationEventTypes::isQuestionReplyToAsker($eventType)) {
             $lesson = self::internalPath($variables['lesson_link'] ?? null);
             if ($lesson !== null) {
                 return $lesson;

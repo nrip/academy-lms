@@ -150,6 +150,16 @@ final class TransactionalNotificationTemplateRegistry
                 . "Open the lesson to read it.\n",
                 ['chapter_title', 'lesson_title', 'lesson_link'],
             ),
+            TransactionalNotificationEventTypes::QUESTION_PEER_REPLIED => $this->def(
+                'learning_question_peer_replied',
+                1,
+                'A classmate replied to your question',
+                "Hello {{learner_display_name}},\n\n"
+                . "A classmate replied to your question about {{lesson_title}} in {{course_title}}.\n"
+                . "Chapter: {{chapter_title}}.\n\n"
+                . "Open the lesson to read it.\n",
+                ['chapter_title', 'lesson_title', 'lesson_link'],
+            ),
         ];
     }
 

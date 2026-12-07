@@ -37,7 +37,7 @@ final class NotificationContextResolver
         $payload = $message->payload;
         if (
             $message->eventType === TransactionalNotificationEventTypes::QUESTION_ASKED
-            || $message->eventType === TransactionalNotificationEventTypes::QUESTION_RESPONDED
+            || TransactionalNotificationEventTypes::isQuestionReplyToAsker($message->eventType)
         ) {
             $recipientUserId = isset($payload['recipient_user_id']) ? (int) $payload['recipient_user_id'] : 0;
 
@@ -79,7 +79,7 @@ final class NotificationContextResolver
     {
         if (
             $message->eventType === TransactionalNotificationEventTypes::QUESTION_ASKED
-            || $message->eventType === TransactionalNotificationEventTypes::QUESTION_RESPONDED
+            || TransactionalNotificationEventTypes::isQuestionReplyToAsker($message->eventType)
         ) {
             return $this->resolveLearningQuestion($message);
         }

@@ -1,6 +1,6 @@
 # Community Q&A + Forum — implementation plan
 
-**Status:** Decision Log approved (`LX-QA-5`…`7`, `COM-FORUM-1`, `NOTIF-QA-UX-1`); build pending work-package approval.  
+**Status:** Decision Log approved (`LX-QA-5`…`7`, `COM-FORUM-1`, `NOTIF-QA-UX-1`); Slices A–C shipped.  
 **Date:** 2026-12-06  
 **Authority:** SRS v6.1 wins on conflict for Application/Payment/Enrolment/CourseVersion. This plan extends Learning Q&A and adds an in-LMS forum per Decision Log. SupportTicket (`REQ-SUP-*`) remains out of this build.  
 **Related:** [`LEARNING_QA_DESIGN.md`](./LEARNING_QA_DESIGN.md), [`DECISION_LOG.md`](./DECISION_LOG.md)
@@ -38,14 +38,14 @@ Unread replies: dashboard “Responses for you” + header notification badge �
 **DB:** none (reuse inbox).  
 **Acceptance:** After login, unread Q&A responses appear on dashboard; header shows unread count; click opens `/notifications` or the notification deep link.
 
-### Slice B — Audience selector + lesson prior threads (`LX-QA-5` partial)
-**DB:** add `audience` to `learning_questions` (`instructor` default for existing rows).  
-**UI:** Ask form audience radios with visibility copy; lesson page lists visible threads for that lesson (instructor = own only; classmates = course peers).  
-**Acceptance:** Choosing classmates shows “Visible to students and instructors in this course.” Duplicate-prevention by seeing existing lesson threads first.
+### Slice B — Audience selector + lesson prior threads (`LX-QA-5` partial) — implemented 2026-12-06
+**DB:** `learning_questions.audience` (`instructor` default; `classmates`; `academy`).  
+**UI:** Ask form audience radios with live visibility copy; lesson page lists own private/academy threads plus classmates threads for the same course lesson.  
+**Acceptance:** Choosing classmates shows “Visible to students and instructors in this course.” Duplicate-prevention by seeing existing lesson threads first. Academy asker-only until Slice D staff inbox; faculty queue excludes academy.
 
-### Slice C — Classmates Q&A (`LX-QA-6`)
-**DB:** allow peer `learning_question_responses` (or reply rows with `author_role`); `helpful_response_id` on question; permissions `learning.question.reply_course`, `learning.question.mark_helpful_own`.  
-**Rules:** Active enrolment on same `course_id` required to view/reply; instructors labelled; one helpful mark by asker.  
+### Slice C — Classmates Q&A (`LX-QA-6`) — implemented 2026-12-06
+**DB:** `learning_question_responses.author_role` (`instructor`|`classmate`); `learning_questions.helpful_response_id`; permissions `learning.question.reply_course`, `learning.question.mark_helpful_own`.  
+**Rules:** Active enrolment on same `course_id` required to reply; asker cannot peer-reply own thread; instructors labelled; one helpful mark by asker; `learning.question.peer_replied` inbox/mail.  
 **Acceptance:** Peer can answer; asker marks helpful; Finance/Reviewer 403.
 
 ### Slice D — Ask the academy (`LX-QA-7`)

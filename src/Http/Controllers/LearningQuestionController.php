@@ -8,6 +8,8 @@ use Academy\Application\Learning\AskLearningQuestionService;
 use Academy\Application\Learning\CloseLearningQuestionService;
 use Academy\Application\Learning\LearnerPlayerQueryService;
 use Academy\Application\Learning\LearningQuestionQueryService;
+use Academy\Application\Learning\MarkHelpfulLearningQuestionResponseService;
+use Academy\Application\Learning\ReplyToClassmatesQuestionService;
 use Academy\Application\Learning\RespondToLearningQuestionService;
 use Academy\Domain\Exception\AuthenticationException;
 use Academy\Domain\Exception\AuthorizationException;
@@ -29,6 +31,8 @@ final class LearningQuestionController
     public function __construct(
         private readonly AskLearningQuestionService $ask,
         private readonly RespondToLearningQuestionService $respond,
+        private readonly ReplyToClassmatesQuestionService $peerReply,
+        private readonly MarkHelpfulLearningQuestionResponseService $markHelpful,
         private readonly CloseLearningQuestionService $close,
         private readonly LearningQuestionQueryService $questions,
         private readonly LearnerPlayerQueryService $player,
@@ -45,10 +49,11 @@ final class LearningQuestionController
         $contentId = (int) ($args['contentId'] ?? 0);
         $parsed = $request->getParsedBody();
         $body = is_array($parsed) ? (string) ($parsed['body'] ?? '') : '';
+        $audience = is_array($parsed) ? (string) ($parsed['audience'] ?? '') : '';
         $redirect = '/learning/enrolments/' . $enrolmentId . '/items/' . $contentId;
 
         try {
-            $this->ask->ask($this->auth($request), $enrolmentId, $contentId, $body);
+            $this->ask->ask($this->auth($request), $enrolmentId, $contentId, $body, $audience !== '' ? $audience : null);
         } catch (ValidationException | DomainRuleException | ConflictException | AuthorizationException $exception) {
             return $this->learnerItemError($request, $enrolmentId, $contentId, $exception);
         }
@@ -73,6 +78,47 @@ final class LearningQuestionController
         }
 
         return new RedirectResponse($redirect . '?closed=1', 303);
+    }
+
+    /**
+     * @param array<string, string> $args
+     */
+    public function peerReply(ServerRequestInterface $request, array $args): ResponseInterface
+    {
+        $enrolmentId = (int) ($args['enrolmentId'] ?? 0);
+        $contentId = (int) ($args['contentId'] ?? 0);
+        $questionId = (int) ($args['questionId'] ?? 0);
+        $parsed = $request->getParsedBody();
+        $body = is_array($parsed) ? (string) ($parsed['body'] ?? '') : '';
+        $redirect = '/learning/enrolments/' . $enrolmentId . '/items/' . $contentId;
+
+        try {
+            $this->peerReply->reply($this->auth($request), $questionId, $body);
+        } catch (ValidationException | DomainRuleException | ConflictException | AuthorizationException | NotFoundException $exception) {
+            return $this->learnerItemError($request, $enrolmentId, $contentId, $exception);
+        }
+
+        return new RedirectResponse($redirect . '?replied=1', 303);
+    }
+
+    /**
+     * @param array<string, string> $args
+     */
+    public function markHelpful(ServerRequestInterface $request, array $args): ResponseInterface
+    {
+        $enrolmentId = (int) ($args['enrolmentId'] ?? 0);
+        $contentId = (int) ($args['contentId'] ?? 0);
+        $questionId = (int) ($args['questionId'] ?? 0);
+        $responseId = (int) ($args['responseId'] ?? 0);
+        $redirect = '/learning/enrolments/' . $enrolmentId . '/items/' . $contentId;
+
+        try {
+            $this->markHelpful->mark($this->auth($request), $questionId, $responseId);
+        } catch (ValidationException | DomainRuleException | ConflictException | AuthorizationException | NotFoundException $exception) {
+            return $this->learnerItemError($request, $enrolmentId, $contentId, $exception);
+        }
+
+        return new RedirectResponse($redirect . '?helpful=1', 303);
     }
 
     /**

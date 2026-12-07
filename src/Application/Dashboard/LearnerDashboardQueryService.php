@@ -222,7 +222,7 @@ final class LearnerDashboardQueryService
                 continue;
             }
             $unreadInbox[] = $update;
-            if ($update->eventType === TransactionalNotificationEventTypes::QUESTION_RESPONDED) {
+            if (TransactionalNotificationEventTypes::isQuestionReplyToAsker($update->eventType)) {
                 $unreadQuestionResponses[] = $update;
             }
         }
@@ -233,8 +233,8 @@ final class LearnerDashboardQueryService
                 ? $unreadQuestionResponses[0]->href
                 : '/notifications';
             $responseLabel = count($unreadQuestionResponses) === 1
-                ? 'Read instructor response'
-                : 'Read instructor responses';
+                ? 'Read response to your question'
+                : 'Read responses to your questions';
             $actionKey = 'qa-responses';
             if (!isset($seenActions[$actionKey])) {
                 $seenActions[$actionKey] = true;

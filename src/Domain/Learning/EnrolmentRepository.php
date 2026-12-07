@@ -16,6 +16,12 @@ interface EnrolmentRepository
 
     public function findByPaymentId(int $paymentId): ?Enrolment;
 
+    /**
+     * True when the user has at least one Active enrolment on the course
+     * (any batch / course version) — LX-QA-6 classmates scope.
+     */
+    public function hasActiveEnrolmentOnCourse(int $userId, int $courseId): bool;
+
     public function insertCreated(
         string $publicReference,
         int $applicationId,

@@ -52,7 +52,7 @@ ob_start();
             <?php foreach ($detail->responses as $response): ?>
                 <div class="border rounded p-3 mb-3">
                     <div class="small text-muted mb-1">
-                        <?= $e->html($response->responderName) ?>
+                        <?= $e->html(($response->authorRoleLabel ?? 'Instructor') . ' · ' . $response->responderName) ?>
                         · <?= $e->html($response->respondedAt->setTimezone($india)->format('j M Y, g:i a') . ' IST') ?>
                     </div>
                     <p class="mb-0"><?= nl2br($e->html($response->body), false) ?></p>
