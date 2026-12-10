@@ -269,7 +269,7 @@ final class PdoLearningQuestionRepository implements LearningQuestionRepository
             askedByUserId: (int) $row['asked_by_user_id'],
             body: (string) $row['body'],
             audience: (string) ($row['audience'] ?? LearningQuestionAudience::INSTRUCTOR),
-            category: isset($row['category']) && $row['category'] !== null && $row['category'] !== ''
+            category: $row['category'] !== null && (string) $row['category'] !== ''
                 ? (string) $row['category']
                 : null,
             status: (string) $row['status'],
@@ -277,7 +277,7 @@ final class PdoLearningQuestionRepository implements LearningQuestionRepository
             firstRespondedAt: $row['first_responded_at'] !== null
                 ? new DateTimeImmutable((string) $row['first_responded_at'], new DateTimeZone('UTC'))
                 : null,
-            helpfulResponseId: isset($row['helpful_response_id']) && $row['helpful_response_id'] !== null
+            helpfulResponseId: $row['helpful_response_id'] !== null
                 ? (int) $row['helpful_response_id']
                 : null,
             closedAt: $row['closed_at'] !== null
