@@ -67,8 +67,8 @@ $brandHref = (isset($brandHref) && is_string($brandHref) && $brandHref !== '')
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $e->html($title) ?></title>
     <link rel="stylesheet" href="/assets/vendor/bootstrap/css/bootstrap.min.css">
-    <link rel="stylesheet" href="/assets/css/acad-tokens.css?v=20261206a">
-    <link rel="stylesheet" href="/assets/css/acad-app.css?v=20261206a">
+    <link rel="stylesheet" href="/assets/css/acad-tokens.css?v=20261211a">
+    <link rel="stylesheet" href="/assets/css/acad-app.css?v=20261211a">
     <style>
         :root {
             --acad-teal: <?= $e->attr($branding->primaryColor) ?>;
@@ -136,5 +136,8 @@ $brandHref = (isset($brandHref) && is_string($brandHref) && $brandHref !== '')
 <script src="/assets/vendor/jquery/jquery.min.js"></script>
 <script src="/assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
 <script src="/assets/js/acad/app.js"></script>
+<?php foreach (($pageScripts ?? []) as $pageScript): ?>
+<script src="<?= $e->attr((string) $pageScript) ?>"></script>
+<?php endforeach; ?>
 </body>
 </html>

@@ -195,6 +195,37 @@ final class PdoContentItemRepository implements ContentItemRepository
         return $stmt->rowCount() > 0;
     }
 
+    public function swapSequence(int $moduleId, int $contentIdA, int $contentIdB): bool
+    {
+        $pdo = $this->connections->connection();
+        $stmt = $pdo->prepare(
+            'SELECT content_id, sequence FROM content_items
+             WHERE module_id = :module_id AND content_id IN (:a, :b)
+             FOR UPDATE',
+        );
+        $stmt->execute(['module_id' => $moduleId, 'a' => $contentIdA, 'b' => $contentIdB]);
+        $sequences = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $sequences[(int) $row['content_id']] = (int) $row['sequence'];
+        }
+        if (count($sequences) !== 2) {
+            return false;
+        }
+
+        $max = $pdo->prepare('SELECT COALESCE(MAX(sequence), 0) + 1 FROM content_items WHERE module_id = :module_id');
+        $max->execute(['module_id' => $moduleId]);
+        $parking = (int) $max->fetchColumn();
+
+        // UNIQUE (module_id, sequence) forbids a direct swap, so park one row on a free value first.
+        $set = $pdo->prepare('UPDATE content_items SET sequence = :sequence, updated_at = :now WHERE content_id = :id');
+        $now = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
+        $set->execute(['sequence' => $parking, 'now' => $now, 'id' => $contentIdA]);
+        $set->execute(['sequence' => $sequences[$contentIdA], 'now' => $now, 'id' => $contentIdB]);
+        $set->execute(['sequence' => $sequences[$contentIdB], 'now' => $now, 'id' => $contentIdA]);
+
+        return true;
+    }
+
     /**
      * @param array<string, mixed> $row
      */

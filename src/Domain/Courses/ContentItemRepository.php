@@ -74,4 +74,9 @@ interface ContentItemRepository
     public function update(int $contentId, array $data): bool;
 
     public function delete(int $contentId): bool;
+
+    /**
+     * Exchange the display order of two lessons of one chapter. Runs inside the caller's transaction.
+     */
+    public function swapSequence(int $moduleId, int $contentIdA, int $contentIdB): bool;
 }

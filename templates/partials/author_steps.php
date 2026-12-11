@@ -7,15 +7,16 @@ declare(strict_types=1);
  *
  * @var \Academy\Infrastructure\View\Escaper $e
  * @var string $versionBase absolute path prefix /admin/courses/{id}/versions/{vid}
- * @var int $currentStep 1..5
+ * @var int $currentStep 1..4
+ * @var array<int, bool>|null $stepDone optional completion ticks keyed by step number
  */
 
+$stepDone = $stepDone ?? [];
 $steps = [
-    1 => ['label' => 'Course details', 'href' => $versionBase],
+    1 => ['label' => 'Details & fee', 'href' => $versionBase],
     2 => ['label' => 'Chapters & lessons', 'href' => $versionBase . '/curriculum'],
     3 => ['label' => 'Eligibility', 'href' => $versionBase . '/admission'],
-    4 => ['label' => 'Pricing', 'href' => $versionBase . '#pricing'],
-    5 => ['label' => 'Review & publish', 'href' => $versionBase . '#publish'],
+    4 => ['label' => 'Review & publish', 'href' => $versionBase . '#publish'],
 ];
 ?>
 <nav class="acad-author-steps mb-3" aria-label="Course setup">
@@ -24,12 +25,13 @@ $steps = [
         $classes = 'acad-author-steps__item';
         if ($number === $currentStep) {
             $classes .= ' acad-author-steps__item--current';
-        } elseif ($number < $currentStep) {
+        }
+        if (($stepDone[$number] ?? false) === true) {
             $classes .= ' acad-author-steps__item--done';
         }
         ?>
         <?php if ($number === $currentStep): ?>
-            <span class="<?= $e->attr($classes) ?>">
+            <span class="<?= $e->attr($classes) ?>" aria-current="step">
                 <?= $e->html((string) $number . '. ' . $step['label']) ?>
             </span>
         <?php else: ?>

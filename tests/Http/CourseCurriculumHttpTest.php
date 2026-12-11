@@ -170,6 +170,131 @@ final class CourseCurriculumHttpTest extends TestCase
         self::assertStringContainsString('immutable', (string) $response->getBody());
     }
 
+    public function testChaptersAndLessonsCanBeReorderedAndAudited(): void
+    {
+        $admin = DatabaseTestCase::courseAdminFixture();
+        $boot = DatabaseTestCase::bindSessionForUser($admin['user_id'], $admin['auth_version'], AuthStage::FULLY_AUTHENTICATED);
+        [$courseId, $versionId] = $this->createDraftCourse($boot);
+        $versionPath = '/admin/courses/' . $courseId . '/versions/' . $versionId;
+
+        foreach (['Alpha' => 'immediate', 'Beta' => 'sequential', 'Gamma' => 'sequential'] as $name => $rule) {
+            $created = $this->request('POST', $versionPath . '/modules', $boot, [
+                'title' => $name,
+                'release_rule' => $rule,
+                'mandatory_flag' => '1',
+            ]);
+            self::assertSame(303, $created->getStatusCode());
+        }
+        $pdo = DatabaseTestCase::pdo();
+        $titles = static function () use ($pdo, $versionId): array {
+            $stmt = $pdo->prepare('SELECT title FROM modules WHERE course_version_id = :v ORDER BY sequence');
+            $stmt->execute(['v' => $versionId]);
+
+            return $stmt->fetchAll(\PDO::FETCH_COLUMN);
+        };
+        self::assertSame(['Alpha', 'Beta', 'Gamma'], $titles());
+
+        $betaId = (int) $pdo->query("SELECT module_id FROM modules WHERE course_version_id = {$versionId} AND title = 'Beta'")->fetchColumn();
+        $moved = $this->request('POST', $versionPath . '/modules/' . $betaId . '/move', $boot, ['direction' => 'down']);
+        self::assertSame(303, $moved->getStatusCode());
+        self::assertSame(['Alpha', 'Gamma', 'Beta'], $titles());
+
+        // Moving the last chapter further down is a harmless no-op.
+        $noop = $this->request('POST', $versionPath . '/modules/' . $betaId . '/move', $boot, ['direction' => 'down']);
+        self::assertSame(303, $noop->getStatusCode());
+        self::assertSame(['Alpha', 'Gamma', 'Beta'], $titles());
+
+        // The "sequential" prerequisite follows the new order: Beta now sits after Gamma.
+        $gammaId = (int) $pdo->query("SELECT module_id FROM modules WHERE course_version_id = {$versionId} AND title = 'Gamma'")->fetchColumn();
+        $prereq = $pdo->query("SELECT prerequisite_module_id FROM modules WHERE module_id = {$betaId}")->fetchColumn();
+        self::assertSame($gammaId, (int) $prereq);
+
+        $bad = $this->request('POST', $versionPath . '/modules/' . $betaId . '/move', $boot, ['direction' => 'sideways']);
+        self::assertSame(422, $bad->getStatusCode());
+
+        foreach (['Lesson one', 'Lesson two'] as $lessonTitle) {
+            $lesson = $this->request('POST', $versionPath . '/modules/' . $betaId . '/content', $boot, [
+                'lesson_kind' => 'text',
+                'lesson_body_text' => 'Body',
+                'title' => $lessonTitle,
+            ]);
+            self::assertSame(303, $lesson->getStatusCode());
+        }
+        $lessonTitles = static function () use ($pdo, $betaId): array {
+            $stmt = $pdo->prepare('SELECT title FROM content_items WHERE module_id = :m ORDER BY sequence');
+            $stmt->execute(['m' => $betaId]);
+
+            return $stmt->fetchAll(\PDO::FETCH_COLUMN);
+        };
+        self::assertSame(['Lesson one', 'Lesson two'], $lessonTitles());
+        $secondId = (int) $pdo->query("SELECT content_id FROM content_items WHERE module_id = {$betaId} AND title = 'Lesson two'")->fetchColumn();
+        $up = $this->request('POST', $versionPath . '/modules/' . $betaId . '/content/' . $secondId . '/move', $boot, ['direction' => 'up']);
+        self::assertSame(303, $up->getStatusCode());
+        self::assertSame(['Lesson two', 'Lesson one'], $lessonTitles());
+
+        $audits = $pdo->query("SELECT COUNT(*) FROM audit_log WHERE action IN ('module.reordered', 'content_item.reordered')")->fetchColumn();
+        self::assertGreaterThanOrEqual(2, (int) $audits);
+
+        $page = $this->request('GET', $versionPath . '/curriculum', $boot);
+        self::assertSame(200, $page->getStatusCode());
+        self::assertStringContainsString('Chapter settings', (string) $page->getBody());
+    }
+
+    public function testReorderIsBlockedOnLockedVersionAndForLearners(): void
+    {
+        $admin = DatabaseTestCase::courseAdminFixture();
+        $seeded = DatabaseTestCase::seedPublishedCourse();
+        $pdo = DatabaseTestCase::pdo();
+        $now = gmdate('Y-m-d H:i:s.u');
+        $pdo->prepare(
+            'INSERT INTO course_admin_scope_assignments (
+                admin_user_id, scope_type, course_id, course_version_id, include_future_versions,
+                effective_from, effective_to, created_by_user_id, created_at, updated_at
+             ) VALUES (
+                :admin, :type, :course_id, NULL, 1, :from, NULL, :admin2, :created, :updated
+             )',
+        )->execute([
+            'admin' => $admin['user_id'],
+            'type' => 'course',
+            'course_id' => $seeded['course_id'],
+            'from' => $now,
+            'admin2' => $admin['user_id'],
+            'created' => $now,
+            'updated' => $now,
+        ]);
+        $boot = DatabaseTestCase::bindSessionForUser($admin['user_id'], $admin['auth_version'], AuthStage::FULLY_AUTHENTICATED);
+        $path = '/admin/courses/' . $seeded['course_id'] . '/versions/' . $seeded['version_id'];
+        $moduleId = (int) $pdo->query('SELECT module_id FROM modules WHERE course_version_id = ' . $seeded['version_id'] . ' LIMIT 1')->fetchColumn();
+
+        if ($moduleId > 0) {
+            $locked = $this->request('POST', $path . '/modules/' . $moduleId . '/move', $boot, ['direction' => 'up']);
+            self::assertSame(409, $locked->getStatusCode());
+        }
+
+        $learner = DatabaseTestCase::applicantFixture();
+        $bootLearner = DatabaseTestCase::bindSessionForUser($learner['user_id'], $learner['auth_version'], AuthStage::FULLY_AUTHENTICATED);
+        $denied = $this->request('POST', $path . '/modules/' . max($moduleId, 1) . '/move', $bootLearner, ['direction' => 'up']);
+        self::assertSame(403, $denied->getStatusCode());
+    }
+
+    /**
+     * @param array{session: string, csrf: string} $boot
+     * @return array{0: int, 1: int}
+     */
+    private function createDraftCourse(array $boot): array
+    {
+        $suffix = bin2hex(random_bytes(3));
+        $create = $this->request('POST', '/admin/courses', $boot, [
+            'course_code' => 'ORD-' . strtoupper($suffix),
+            'slug' => 'ordering-' . $suffix,
+            'master_title' => 'Ordering ' . $suffix,
+        ]);
+        self::assertSame(303, $create->getStatusCode());
+        preg_match('#^/admin/courses/(\d+)/versions/(\d+)$#', $create->getHeaderLine('Location'), $m);
+
+        return [(int) $m[1], (int) $m[2]];
+    }
+
     public function testLearnerForbiddenOnCurriculum(): void
     {
         $admin = DatabaseTestCase::courseAdminFixture();

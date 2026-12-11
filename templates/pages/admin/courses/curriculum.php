@@ -16,6 +16,33 @@ use Academy\Domain\Courses\ModuleReleaseRule;
 /** @var ?string $flash */
 
 $base = '/admin/courses/' . $course->courseId . '/versions/' . $version->versionId;
+$versionBase = $base;
+$chapterCount = count($modules);
+$lessonCount = 0;
+foreach ($modules as $node) {
+    $lessonCount += count($node['content_items']);
+}
+$plural = static fn (int $n, string $one, string $many): string => (string) $n . ' ' . ($n === 1 ? $one : $many);
+$releaseShort = static function (\Academy\Domain\Courses\Module $module): string {
+    return match ($module->releaseRule) {
+        ModuleReleaseRule::SEQUENTIAL => 'After previous chapter',
+        ModuleReleaseRule::DAYS_AFTER_START => $module->releaseDay === null ? 'On a set day' : 'Opens on day ' . (string) $module->releaseDay,
+        default => 'Open from the start',
+    };
+};
+$kindHints = [
+    LessonKind::TEXT => 'Plain text',
+    LessonKind::RICH_TEXT => 'Bold, lists, links',
+    LessonKind::PDF => 'Upload a PDF',
+    LessonKind::VIDEO_EMBED => 'YouTube or Vimeo',
+    LessonKind::VIDEO_LINK => 'Opens in a new tab',
+    LessonKind::VIDEO_UPLOAD => 'Upload a video file',
+    LessonKind::PODCAST => 'Audio link',
+    LessonKind::AUDIO_UPLOAD => 'Upload an audio file',
+    LessonKind::LIVE_SESSION => 'Scheduled class',
+    LessonKind::QUIZ => 'Questions to pass',
+];
+$pageScripts = ['/assets/js/acad/course-author.js'];
 
 ob_start();
 ?>
@@ -34,255 +61,279 @@ ob_start();
         <p class="acad-page-header__lead mb-0">
             <?= $e->html($course->masterTitle) ?>
             · <?= $e->html('Edition ' . (string) $version->versionNumber) ?>
-            · <?= $e->html($version->isLocked() ? 'Published — cannot be changed' : 'Draft (editable)') ?>
+            · <?= $e->html($plural($chapterCount, 'chapter', 'chapters') . ', ' . $plural($lessonCount, 'lesson', 'lessons')) ?>
+            · <?= $e->html($version->isLocked() ? 'Published, read only' : 'Draft, you can edit') ?>
         </p>
     </header>
-    <nav class="acad-author-steps mb-3" aria-label="Course setup">
-        <a class="acad-author-steps__item" href="<?= $e->attr($base) ?>"><?= $e->html('1. Course details') ?></a>
-        <span class="acad-author-steps__item acad-author-steps__item--current"><?= $e->html('2. Chapters & lessons') ?></span>
-        <a class="acad-author-steps__item" href="<?= $e->attr($base) ?>/admission"><?= $e->html('3. Eligibility') ?></a>
-        <a class="acad-author-steps__item" href="<?= $e->attr($base) ?>#pricing"><?= $e->html('4. Pricing') ?></a>
-        <a class="acad-author-steps__item" href="<?= $e->attr($base) ?>#publish"><?= $e->html('5. Review & publish') ?></a>
-    </nav>
-    <p class="mb-3">
-        <a class="btn btn-outline-secondary btn-sm" href="<?= $e->attr($base) ?>/preview"><?= $e->html('Preview as learner') ?></a>
-    </p>
+    <?php
+    $currentStep = 2;
+    require dirname(__DIR__, 3) . '/partials/author_steps.php';
+    ?>
 
     <?php if ($flash !== null): ?>
-        <div class="alert alert-success"><?= $e->html($flash) ?></div>
+        <div class="alert alert-success" role="status"><?= $e->html($flash) ?></div>
     <?php endif; ?>
     <?php if ($error !== null): ?>
-        <div class="alert alert-danger"><?= $e->html($error) ?></div>
+        <div class="alert alert-danger" role="alert"><?= $e->html($error) ?></div>
     <?php endif; ?>
 
     <?php if (!$editable): ?>
-        <div class="alert alert-warning">
-            <?= $e->html('This edition is published. Chapters and lessons cannot be changed. Create the next edition from the course page to edit.') ?>
+        <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <span><?= $e->html('This edition is published, so chapters and lessons cannot be changed. Create the next edition to make changes.') ?></span>
+            <form method="post" action="<?= $e->attr($base) ?>/clone">
+                <input type="hidden" name="_csrf" value="<?= $e->attr($csrf) ?>">
+                <button class="btn btn-outline-secondary btn-sm" type="submit"><?= $e->html('Create the next edition') ?></button>
+            </form>
         </div>
     <?php endif; ?>
 
-    <section class="mb-4">
-        <h2 class="h5"><?= $e->html('Outline') ?></h2>
-        <?php if ($modules === []): ?>
-            <p class="text-muted mb-2"><?= $e->html('No chapters yet.') ?></p>
-            <p class="mb-0"><?= $e->html('Create your first chapter below, then add lessons to it.') ?></p>
-        <?php else: ?>
-            <ol class="list-group list-group-numbered mb-0">
-                <?php foreach ($modules as $node): ?>
-                    <?php $module = $node['module']; ?>
-                    <li class="list-group-item">
-                        <div class="fw-semibold"><?= $e->html('Chapter ' . (string) $module->sequence . ': ' . $module->title) ?></div>
-                        <?php if ($module->description !== ''): ?>
-                            <div class="small text-muted"><?= $e->html($module->description) ?></div>
-                        <?php endif; ?>
-                        <div class="small text-muted"><?= $e->html(ModuleReleaseRule::describe($module->releaseRule, $module->releaseDay)) ?></div>
-                        <?php if ($node['content_items'] === []): ?>
-                            <div class="small text-muted mt-1"><?= $e->html('No lessons yet. Add your first lesson below.') ?></div>
-                        <?php else: ?>
-                            <ul class="mt-2 mb-0">
-                                <?php foreach ($node['content_items'] as $item): ?>
-                                    <li>
-                                        <?= $e->html($item->title) ?>
-                                        <span class="text-muted small">(<?= $e->html(LessonKind::labelForItem($item)) ?>)</span>
-                                    </li>
-                                <?php endforeach; ?>
-                            </ul>
-                        <?php endif; ?>
-                    </li>
-                <?php endforeach; ?>
-            </ol>
+    <div class="acad-author-toolbar mb-3">
+        <?php if ($editable): ?>
+            <button class="btn btn-primary btn-sm" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#add-chapter" aria-expanded="<?= $modules === [] ? 'true' : 'false' ?>" aria-controls="add-chapter">
+                <?= $e->html('+ Add chapter') ?>
+            </button>
         <?php endif; ?>
-    </section>
+        <a class="btn btn-outline-secondary btn-sm" href="<?= $e->attr($base) ?>/preview"><?= $e->html('Preview as learner') ?></a>
+        <?php if ($chapterCount > 1): ?>
+            <span class="acad-author-toolbar__spacer"></span>
+            <button class="btn btn-link btn-sm" type="button" data-acad-collapse-all="close"><?= $e->html('Collapse all') ?></button>
+            <button class="btn btn-link btn-sm" type="button" data-acad-collapse-all="open"><?= $e->html('Expand all') ?></button>
+        <?php endif; ?>
+    </div>
 
     <?php if ($editable): ?>
-        <section class="mb-5 border-top pt-4">
-            <h2 class="h5"><?= $e->html('Add chapter') ?></h2>
-            <form method="post" action="<?= $e->attr($base . '/modules') ?>" class="row g-3">
+        <div class="collapse<?= $modules === [] ? ' show' : '' ?> mb-4" id="add-chapter">
+            <form method="post" action="<?= $e->attr($base . '/modules') ?>" class="acad-panel row g-3">
                 <input type="hidden" name="_csrf" value="<?= $e->attr($csrf) ?>">
-                <div class="col-md-6">
-                    <label class="form-label" for="module_title"><?= $e->html('Title') ?></label>
-                    <input class="form-control" id="module_title" name="title" required maxlength="255"
-                           placeholder="e.g. Introduction to Metabolic Health">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label" for="release_rule"><?= $e->html('Release rule') ?></label>
-                    <select class="form-select" id="release_rule" name="release_rule" data-acad-release-rule>
-                        <option value="immediate" selected><?= $e->html('Open when the course opens') ?></option>
-                        <option value="sequential"><?= $e->html('After the previous chapter') ?></option>
-                        <option value="days_after_start"><?= $e->html('On a set day of the course') ?></option>
-                    </select>
-                    <div class="form-text"><?= $e->html('Open immediately, after the previous chapter, or on a fixed day counted from when the learner starts.') ?></div>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label" for="release_day"><?= $e->html('Course day (for "set day")') ?></label>
-                    <input class="form-control" id="release_day" name="release_day" type="number"
-                           min="1" max="<?= $e->attr((string) ModuleReleaseRule::MAX_RELEASE_DAY) ?>" step="1"
-                           placeholder="e.g. 31">
-                    <div class="form-text"><?= $e->html('Day 1 is the day the learner starts, so day 31 opens 30 days later. Used only with "On a set day of the course".') ?></div>
-                </div>
-                <div class="col-md-3 d-flex align-items-end">
-                    <div class="form-check mb-2">
-                        <input class="form-check-input" type="checkbox" value="1" id="module_mandatory" name="mandatory_flag" checked>
-                        <label class="form-check-label" for="module_mandatory"><?= $e->html('Mandatory') ?></label>
-                    </div>
-                </div>
                 <div class="col-12">
-                    <label class="form-label" for="module_description"><?= $e->html('Description') ?></label>
-                    <textarea class="form-control" id="module_description" name="description" rows="2"></textarea>
+                    <h2 class="h5 mb-0"><?= $e->html($modules === [] ? 'Start with your first chapter' : 'New chapter') ?></h2>
+                    <p class="text-muted small mb-0"><?= $e->html('A chapter groups related lessons. You add the lessons next.') ?></p>
                 </div>
-                <div class="col-12">
+                <?php
+                $idSuffix = 'new';
+                $chapter = null;
+                require __DIR__ . '/_chapter_fields.php';
+                ?>
+                <div class="col-12 d-flex gap-2">
                     <button class="btn btn-primary" type="submit"><?= $e->html('Create chapter') ?></button>
+                    <?php if ($modules !== []): ?>
+                        <button class="btn btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#add-chapter"><?= $e->html('Cancel') ?></button>
+                    <?php endif; ?>
                 </div>
             </form>
-        </section>
+        </div>
     <?php endif; ?>
 
-    <?php foreach ($modules as $node): ?>
+    <?php if ($modules === [] && !$editable): ?>
+        <div class="acad-empty"><p class="mb-0"><?= $e->html('This edition has no chapters.') ?></p></div>
+    <?php endif; ?>
+
+    <?php foreach ($modules as $chapterIndex => $node): ?>
         <?php
         $module = $node['module'];
         $modulePath = $base . '/modules/' . $module->moduleId;
+        $mid = (string) $module->moduleId;
+        $lessons = $node['content_items'];
+        $isFirstChapter = $chapterIndex === array_key_first($modules);
+        $isLastChapter = $chapterIndex === array_key_last($modules);
         ?>
-        <section class="mb-5 border rounded p-3">
-            <h2 class="h5 mb-3">
-                <?= $e->html('Chapter ' . (string) $module->sequence . ': ' . $module->title) ?>
-            </h2>
+        <section class="acad-chapter mb-3" id="chapter-<?= $e->attr($mid) ?>">
+            <header class="acad-chapter__head">
+                <button class="acad-chapter__toggle" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#chapter-body-<?= $e->attr($mid) ?>" aria-expanded="true"
+                        aria-controls="chapter-body-<?= $e->attr($mid) ?>">
+                    <span class="acad-chapter__num"><?= $e->html((string) ($chapterIndex + 1)) ?></span>
+                    <span class="acad-chapter__text">
+                        <span class="acad-chapter__title"><?= $e->html($module->title) ?></span>
+                        <span class="acad-chapter__meta">
+                            <?= $e->html($plural(count($lessons), 'lesson', 'lessons')) ?>
+                            · <?= $e->html($releaseShort($module)) ?>
+                            <?php if (!$module->mandatoryFlag): ?>
+                                · <?= $e->html('Optional') ?>
+                            <?php endif; ?>
+                        </span>
+                    </span>
+                </button>
+                <?php if ($editable): ?>
+                    <div class="acad-chapter__tools">
+                        <form method="post" action="<?= $e->attr($modulePath . '/move') ?>" class="acad-move">
+                            <input type="hidden" name="_csrf" value="<?= $e->attr($csrf) ?>">
+                            <button class="btn btn-outline-secondary btn-sm" type="submit" name="direction" value="up"
+                                    aria-label="<?= $e->attr('Move chapter up') ?>" title="<?= $e->attr('Move up') ?>"<?= $isFirstChapter ? ' disabled' : '' ?>>&#9650;</button>
+                            <button class="btn btn-outline-secondary btn-sm" type="submit" name="direction" value="down"
+                                    aria-label="<?= $e->attr('Move chapter down') ?>" title="<?= $e->attr('Move down') ?>"<?= $isLastChapter ? ' disabled' : '' ?>>&#9660;</button>
+                        </form>
+                        <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="collapse"
+                                data-bs-target="#chapter-settings-<?= $e->attr($mid) ?>" aria-expanded="false"
+                                aria-controls="chapter-settings-<?= $e->attr($mid) ?>">
+                            <?= $e->html('Chapter settings') ?>
+                        </button>
+                        <form method="post" action="<?= $e->attr($modulePath . '/delete') ?>"
+                              data-acad-confirm="<?= $e->attr('Delete the chapter "' . $module->title . '"? This cannot be undone.') ?>">
+                            <input type="hidden" name="_csrf" value="<?= $e->attr($csrf) ?>">
+                            <button class="btn btn-outline-danger btn-sm" type="submit"
+                                    <?= $lessons !== [] ? 'disabled title="' . $e->attr('Remove its lessons first') . '"' : '' ?>>
+                                <?= $e->html('Delete') ?>
+                            </button>
+                        </form>
+                    </div>
+                <?php endif; ?>
+            </header>
 
-            <?php if ($editable): ?>
-                <form method="post" action="<?= $e->attr($modulePath) ?>" class="row g-2 mb-3">
-                    <input type="hidden" name="_csrf" value="<?= $e->attr($csrf) ?>">
-                    <div class="col-md-5">
-                        <label class="form-label" for="mod_title_<?= $e->attr((string) $module->moduleId) ?>"><?= $e->html('Title') ?></label>
-                        <input class="form-control" id="mod_title_<?= $e->attr((string) $module->moduleId) ?>"
-                               name="title" required value="<?= $e->attr($module->title) ?>">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label" for="mod_release_<?= $e->attr((string) $module->moduleId) ?>"><?= $e->html('Release') ?></label>
-                        <select class="form-select" id="mod_release_<?= $e->attr((string) $module->moduleId) ?>" name="release_rule">
-                            <option value="immediate" <?= $module->releaseRule === 'immediate' ? 'selected' : '' ?>><?= $e->html('Open when the course opens') ?></option>
-                            <option value="sequential" <?= $module->releaseRule === 'sequential' ? 'selected' : '' ?>><?= $e->html('After the previous chapter') ?></option>
-                            <option value="days_after_start" <?= $module->releaseRule === 'days_after_start' ? 'selected' : '' ?>><?= $e->html('On a set day of the course') ?></option>
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label" for="mod_day_<?= $e->attr((string) $module->moduleId) ?>"><?= $e->html('Course day') ?></label>
-                        <input class="form-control" id="mod_day_<?= $e->attr((string) $module->moduleId) ?>" name="release_day"
-                               type="number" min="1" max="<?= $e->attr((string) ModuleReleaseRule::MAX_RELEASE_DAY) ?>" step="1"
-                               value="<?= $e->attr($module->releaseDay === null ? '' : (string) $module->releaseDay) ?>">
-                    </div>
-                    <div class="col-md-2 d-flex align-items-end">
-                        <div class="form-check mb-2">
-                            <input class="form-check-input" type="checkbox" value="1"
-                                   id="mod_mand_<?= $e->attr((string) $module->moduleId) ?>" name="mandatory_flag"
-                                <?= $module->mandatoryFlag ? 'checked' : '' ?>>
-                            <label class="form-check-label" for="mod_mand_<?= $e->attr((string) $module->moduleId) ?>"><?= $e->html('Mandatory') ?></label>
-                        </div>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label" for="mod_desc_<?= $e->attr((string) $module->moduleId) ?>"><?= $e->html('Description') ?></label>
-                        <textarea class="form-control" id="mod_desc_<?= $e->attr((string) $module->moduleId) ?>"
-                                  name="description" rows="2"><?= $e->html($module->description) ?></textarea>
-                    </div>
-                    <div class="col-12 d-flex gap-2">
-                        <button class="btn btn-outline-primary btn-sm" type="submit"><?= $e->html('Save chapter') ?></button>
-                    </div>
-                </form>
-                <form method="post" action="<?= $e->attr($modulePath . '/delete') ?>" class="mb-4"
-                      onsubmit="return confirm('Delete this chapter? It must have no lessons.');">
-                    <input type="hidden" name="_csrf" value="<?= $e->attr($csrf) ?>">
-                    <button class="btn btn-outline-danger btn-sm" type="submit"><?= $e->html('Delete chapter') ?></button>
-                </form>
-            <?php endif; ?>
-
-            <h3 class="h6"><?= $e->html('Lessons') ?></h3>
-            <?php if ($node['content_items'] === []): ?>
-                <p class="text-muted small"><?= $e->html('No lessons in this chapter yet.') ?></p>
-            <?php else: ?>
-                <?php foreach ($node['content_items'] as $item): ?>
-                    <?php $kind = LessonKind::fromItem($item); ?>
-                    <div class="border-start border-3 ps-3 mb-3">
-                        <div class="fw-semibold"><?= $e->html($item->title) ?>
-                            <span class="badge text-bg-light"><?= $e->html(LessonKind::labelForItem($item)) ?></span>
-                        </div>
-                        <?php if ($item->contentType === 'mcq_assessment'): ?>
-                            <div class="mt-1">
-                                <a class="btn btn-outline-secondary btn-sm"
-                                   href="/admin/content-items/<?= $e->attr((string) $item->contentId) ?>/assessment">
-                                    <?= $e->html('Edit quiz') ?>
-                                </a>
-                            </div>
-                        <?php endif; ?>
-
-                        <?php if ($editable): ?>
-                            <form method="post" enctype="multipart/form-data"
-                                  action="<?= $e->attr($modulePath . '/content/' . $item->contentId) ?>"
-                                  class="row g-2 mt-2" data-acad-lesson-form>
+            <div class="collapse show" id="chapter-body-<?= $e->attr($mid) ?>" data-acad-chapter-body>
+                <div class="acad-chapter__body">
+                    <?php if ($editable): ?>
+                        <div class="collapse mb-3" id="chapter-settings-<?= $e->attr($mid) ?>">
+                            <form method="post" action="<?= $e->attr($modulePath) ?>" class="row g-3 acad-subpanel">
                                 <input type="hidden" name="_csrf" value="<?= $e->attr($csrf) ?>">
-                                <div class="col-md-6">
-                                    <label class="form-label"><?= $e->html('Title') ?></label>
-                                    <input class="form-control form-control-sm" name="title" required
-                                           value="<?= $e->attr($item->title) ?>">
+                                <?php
+                                $idSuffix = 'edit-' . $mid;
+                                $chapter = $module;
+                                require __DIR__ . '/_chapter_fields.php';
+                                ?>
+                                <div class="col-12 d-flex gap-2">
+                                    <button class="btn btn-primary btn-sm" type="submit"><?= $e->html('Save chapter') ?></button>
+                                    <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="collapse"
+                                            data-bs-target="#chapter-settings-<?= $e->attr($mid) ?>"><?= $e->html('Cancel') ?></button>
                                 </div>
-                                <div class="col-md-6 d-flex align-items-end">
-                                    <p class="small text-muted mb-2"><?= $e->html(LessonKind::labelForItem($item)) ?></p>
+                            </form>
+                        </div>
+                    <?php elseif ($module->description !== ''): ?>
+                        <p class="text-muted small"><?= $e->html($module->description) ?></p>
+                    <?php endif; ?>
+
+                    <?php if ($lessons === []): ?>
+                        <p class="text-muted small mb-3"><?= $e->html($editable ? 'No lessons yet. Add the first one below.' : 'No lessons in this chapter.') ?></p>
+                    <?php else: ?>
+                        <ul class="acad-lessons list-unstyled mb-3">
+                            <?php foreach ($lessons as $lessonIndex => $item): ?>
+                                <?php
+                                $cid = (string) $item->contentId;
+                                $kind = LessonKind::fromItem($item);
+                                $isFirstLesson = $lessonIndex === array_key_first($lessons);
+                                $isLastLesson = $lessonIndex === array_key_last($lessons);
+                                ?>
+                                <li class="acad-lesson" id="lesson-<?= $e->attr($cid) ?>">
+                                    <div class="acad-lesson__row">
+                                        <span class="acad-lesson__index"><?= $e->html((string) ($lessonIndex + 1)) ?></span>
+                                        <span class="acad-lesson__title"><?= $e->html($item->title) ?></span>
+                                        <span class="acad-kind-badge"><?= $e->html(LessonKind::labelForItem($item)) ?></span>
+                                        <?php if ($editable): ?>
+                                            <span class="acad-lesson__tools">
+                                                <form method="post" action="<?= $e->attr($modulePath . '/content/' . $cid . '/move') ?>" class="acad-move">
+                                                    <input type="hidden" name="_csrf" value="<?= $e->attr($csrf) ?>">
+                                                    <button class="btn btn-outline-secondary btn-sm" type="submit" name="direction" value="up"
+                                                            aria-label="<?= $e->attr('Move lesson up') ?>" title="<?= $e->attr('Move up') ?>"<?= $isFirstLesson ? ' disabled' : '' ?>>&#9650;</button>
+                                                    <button class="btn btn-outline-secondary btn-sm" type="submit" name="direction" value="down"
+                                                            aria-label="<?= $e->attr('Move lesson down') ?>" title="<?= $e->attr('Move down') ?>"<?= $isLastLesson ? ' disabled' : '' ?>>&#9660;</button>
+                                                </form>
+                                                <?php if ($kind === LessonKind::QUIZ): ?>
+                                                    <a class="btn btn-outline-primary btn-sm"
+                                                       href="/admin/content-items/<?= $e->attr($cid) ?>/assessment"><?= $e->html('Edit quiz') ?></a>
+                                                <?php endif; ?>
+                                                <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="collapse"
+                                                        data-bs-target="#lesson-edit-<?= $e->attr($cid) ?>" aria-expanded="false"
+                                                        aria-controls="lesson-edit-<?= $e->attr($cid) ?>"><?= $e->html('Edit') ?></button>
+                                                <form method="post" action="<?= $e->attr($modulePath . '/content/' . $cid . '/delete') ?>"
+                                                      data-acad-confirm="<?= $e->attr('Delete the lesson "' . $item->title . '"? This cannot be undone.') ?>">
+                                                    <input type="hidden" name="_csrf" value="<?= $e->attr($csrf) ?>">
+                                                    <button class="btn btn-outline-danger btn-sm" type="submit"><?= $e->html('Delete') ?></button>
+                                                </form>
+                                            </span>
+                                        <?php elseif ($kind === LessonKind::QUIZ): ?>
+                                            <span class="acad-lesson__tools">
+                                                <a class="btn btn-outline-secondary btn-sm"
+                                                   href="/admin/content-items/<?= $e->attr($cid) ?>/assessment"><?= $e->html('View quiz') ?></a>
+                                            </span>
+                                        <?php endif; ?>
+                                    </div>
+                                    <?php if ($editable): ?>
+                                        <div class="collapse" id="lesson-edit-<?= $e->attr($cid) ?>">
+                                            <form method="post" enctype="multipart/form-data"
+                                                  action="<?= $e->attr($modulePath . '/content/' . $cid) ?>"
+                                                  class="row g-3 acad-subpanel" data-acad-lesson-form>
+                                                <input type="hidden" name="_csrf" value="<?= $e->attr($csrf) ?>">
+                                                <div class="col-12">
+                                                    <label class="form-label" for="lt_<?= $e->attr($cid) ?>"><?= $e->html('Lesson title') ?></label>
+                                                    <input class="form-control" id="lt_<?= $e->attr($cid) ?>" name="title" required maxlength="255"
+                                                           value="<?= $e->attr($item->title) ?>">
+                                                </div>
+                                                <?php
+                                                $idSuffix = 'edit-' . $cid;
+                                                $selectedKind = $kind;
+                                                $lesson = $item;
+                                                $lockedKind = true;
+                                                require __DIR__ . '/_lesson_fields.php';
+                                                ?>
+                                                <div class="col-12 d-flex gap-2">
+                                                    <button class="btn btn-primary btn-sm" type="submit"><?= $e->html('Save lesson') ?></button>
+                                                    <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="collapse"
+                                                            data-bs-target="#lesson-edit-<?= $e->attr($cid) ?>"><?= $e->html('Cancel') ?></button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    <?php endif; ?>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php endif; ?>
+
+                    <?php if ($editable): ?>
+                        <button class="btn btn-outline-primary btn-sm" type="button" data-bs-toggle="collapse"
+                                data-bs-target="#add-lesson-<?= $e->attr($mid) ?>" aria-expanded="false"
+                                aria-controls="add-lesson-<?= $e->attr($mid) ?>"><?= $e->html('+ Add lesson') ?></button>
+                        <div class="collapse mt-3" id="add-lesson-<?= $e->attr($mid) ?>">
+                            <form method="post" enctype="multipart/form-data"
+                                  action="<?= $e->attr($modulePath . '/content') ?>" class="row g-3 acad-subpanel"
+                                  data-acad-lesson-form>
+                                <input type="hidden" name="_csrf" value="<?= $e->attr($csrf) ?>">
+                                <div class="col-12">
+                                    <div class="form-label mb-2"><?= $e->html('1. What kind of lesson is it?') ?></div>
+                                    <div class="acad-kind-picker" role="radiogroup" aria-label="<?= $e->attr('Lesson type') ?>">
+                                        <?php foreach (LessonKind::labels() as $value => $label): ?>
+                                            <?php $rid = 'kind_' . $mid . '_' . $value; ?>
+                                            <input class="btn-check" type="radio" name="lesson_kind" id="<?= $e->attr($rid) ?>"
+                                                   value="<?= $e->attr($value) ?>" data-acad-lesson-kind
+                                                   <?= $value === LessonKind::TEXT ? 'checked' : '' ?>>
+                                            <label class="btn btn-outline-secondary acad-kind-picker__tile" for="<?= $e->attr($rid) ?>">
+                                                <span class="acad-kind-picker__name"><?= $e->html($label) ?></span>
+                                                <span class="acad-kind-picker__hint"><?= $e->html($kindHints[$value] ?? '') ?></span>
+                                            </label>
+                                        <?php endforeach; ?>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="ctitle_<?= $e->attr($mid) ?>"><?= $e->html('2. Lesson title') ?></label>
+                                    <input class="form-control" id="ctitle_<?= $e->attr($mid) ?>" name="title" required maxlength="255"
+                                           placeholder="e.g. Understanding Obesity">
                                 </div>
                                 <?php
-                                $idSuffix = 'edit-' . (string) $item->contentId;
-                                $selectedKind = $kind;
-                                $lesson = $item;
-                                $lockedKind = true;
+                                $idSuffix = 'new-' . $mid;
+                                $selectedKind = LessonKind::TEXT;
+                                $lesson = null;
+                                $lockedKind = false;
                                 require __DIR__ . '/_lesson_fields.php';
                                 ?>
                                 <div class="col-12 d-flex gap-2">
-                                    <button class="btn btn-outline-primary btn-sm" type="submit"><?= $e->html('Save lesson') ?></button>
+                                    <button class="btn btn-primary btn-sm" type="submit"><?= $e->html('Add lesson') ?></button>
+                                    <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="collapse"
+                                            data-bs-target="#add-lesson-<?= $e->attr($mid) ?>"><?= $e->html('Cancel') ?></button>
                                 </div>
                             </form>
-                            <form method="post"
-                                  action="<?= $e->attr($modulePath . '/content/' . $item->contentId . '/delete') ?>"
-                                  class="mt-1"
-                                  onsubmit="return confirm('Delete this lesson?');">
-                                <input type="hidden" name="_csrf" value="<?= $e->attr($csrf) ?>">
-                                <button class="btn btn-outline-danger btn-sm" type="submit"><?= $e->html('Delete lesson') ?></button>
-                            </form>
-                        <?php endif; ?>
-                    </div>
-                <?php endforeach; ?>
-            <?php endif; ?>
-
-            <?php if ($editable): ?>
-                <form method="post" enctype="multipart/form-data"
-                      action="<?= $e->attr($modulePath . '/content') ?>" class="row g-2 mt-3 bg-light p-3 rounded"
-                      data-acad-lesson-form>
-                    <input type="hidden" name="_csrf" value="<?= $e->attr($csrf) ?>">
-                    <div class="col-12"><strong><?= $e->html('Add a lesson') ?></strong></div>
-                    <div class="col-md-4">
-                        <label class="form-label" for="kind_<?= $e->attr((string) $module->moduleId) ?>"><?= $e->html('Lesson type') ?></label>
-                        <select class="form-select form-select-sm" id="kind_<?= $e->attr((string) $module->moduleId) ?>"
-                                name="lesson_kind" data-acad-lesson-kind>
-                            <?php foreach (LessonKind::labels() as $value => $label): ?>
-                                <option value="<?= $e->attr($value) ?>" <?= $value === LessonKind::TEXT ? 'selected' : '' ?>><?= $e->html($label) ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <div class="col-md-8">
-                        <label class="form-label" for="ctitle_<?= $e->attr((string) $module->moduleId) ?>"><?= $e->html('Title') ?></label>
-                        <input class="form-control form-control-sm" id="ctitle_<?= $e->attr((string) $module->moduleId) ?>"
-                               name="title" required maxlength="255"
-                               placeholder="e.g. Understanding Obesity">
-                    </div>
-                    <?php
-                    $idSuffix = 'new-' . (string) $module->moduleId;
-                    $selectedKind = LessonKind::TEXT;
-                    $lesson = null;
-                    $lockedKind = false;
-                    require __DIR__ . '/_lesson_fields.php';
-                    ?>
-                    <div class="col-12">
-                        <button class="btn btn-primary btn-sm" type="submit"><?= $e->html('Add lesson') ?></button>
-                    </div>
-                </form>
-            <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
         </section>
     <?php endforeach; ?>
+
+    <?php if ($modules !== []): ?>
+        <p class="d-flex justify-content-between align-items-center mt-4">
+            <a class="btn btn-outline-secondary btn-sm" href="<?= $e->attr($base) ?>"><?= $e->html('Back to course details') ?></a>
+            <a class="btn btn-primary btn-sm" href="<?= $e->attr($base) ?>/admission"><?= $e->html('Next: Eligibility') ?></a>
+        </p>
+    <?php endif; ?>
 </div>
 <?php
 $content = ob_get_clean();

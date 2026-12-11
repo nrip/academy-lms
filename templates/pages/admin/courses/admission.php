@@ -57,13 +57,11 @@ ob_start();
             · <?= $e->html($version->isLocked() ? 'Published — cannot be changed' : 'Draft (editable)') ?>
         </p>
     </header>
-    <nav class="acad-author-steps mb-3" aria-label="Course setup">
-        <a class="acad-author-steps__item" href="<?= $e->attr($base) ?>"><?= $e->html('1. Course details') ?></a>
-        <a class="acad-author-steps__item" href="<?= $e->attr($base) ?>/curriculum"><?= $e->html('2. Chapters & lessons') ?></a>
-        <span class="acad-author-steps__item acad-author-steps__item--current"><?= $e->html('3. Eligibility') ?></span>
-        <a class="acad-author-steps__item" href="<?= $e->attr($base) ?>#pricing"><?= $e->html('4. Pricing') ?></a>
-        <a class="acad-author-steps__item" href="<?= $e->attr($base) ?>#publish"><?= $e->html('5. Review & publish') ?></a>
-    </nav>
+    <?php
+    $versionBase = $base;
+    $currentStep = 3;
+    require dirname(__DIR__, 3) . '/partials/author_steps.php';
+    ?>
 
     <?php if ($flash !== null): ?>
         <div class="alert alert-success"><?= $e->html($flash) ?></div>

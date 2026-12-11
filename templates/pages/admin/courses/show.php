@@ -22,84 +22,93 @@ $course = $detail->course;
     ];
     require dirname(__DIR__, 3) . '/partials/page_nav.php';
     ?>
-    <header class="acad-page-header mb-3">
-        <h1 class="acad-page-header__title mb-1"><?= $e->html($course->masterTitle) ?></h1>
-        <p class="acad-page-header__lead mb-0"><?= $e->html($course->courseCode) ?></p>
+    <?php
+    $courseBase = '/admin/courses/' . (string) $course->courseId;
+    $draftVersion = null;
+    foreach ($detail->versions as $candidate) {
+        if (!$candidate->isLocked()) {
+            $draftVersion = $candidate;
+            break;
+        }
+    }
+    ?>
+    <header class="acad-page-header mb-3 d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <div>
+            <h1 class="acad-page-header__title mb-1"><?= $e->html($course->masterTitle) ?></h1>
+            <p class="acad-page-header__lead mb-0"><?= $e->html($course->courseCode) ?></p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <?php if ($draftVersion !== null): ?>
+                <a class="btn btn-primary" href="<?= $e->attr($courseBase . '/versions/' . (string) $draftVersion->versionId) ?>">
+                    <?= $e->html('Continue editing Edition ' . (string) $draftVersion->versionNumber) ?>
+                </a>
+            <?php endif; ?>
+            <a class="btn btn-outline-secondary" href="<?= $e->attr($courseBase) ?>/analytics"><?= $e->html('Course insights') ?></a>
+            <a class="btn btn-outline-secondary" href="<?= $e->attr($courseBase) ?>/question-bank"><?= $e->html('Question bank') ?></a>
+        </div>
     </header>
     <?php if ($error !== null): ?>
-        <div class="alert alert-danger"><?= $e->html($error) ?></div>
+        <div class="alert alert-danger" role="alert"><?= $e->html($error) ?></div>
     <?php endif; ?>
-    <section class="acad-panel mb-4">
-        <h2 class="h5"><?= $e->html('Course image') ?></h2>
-        <?php if ($detail->course->hasCover()): ?>
-            <img class="acad-cover-preview mb-3" src="<?= $e->attr('/admin/courses/' . (string) $course->courseId . '/cover') ?>" alt="">
-        <?php else: ?>
-            <p class="text-muted"><?= $e->html('No image yet. The public page shows a letter until you add one.') ?></p>
-        <?php endif; ?>
-        <?php if ($canUploadCover): ?>
-            <form method="post" enctype="multipart/form-data"
-                  action="<?= $e->attr('/admin/courses/' . (string) $course->courseId . '/cover') ?>">
-                <input type="hidden" name="_csrf" value="<?= $e->attr($csrf) ?>">
-                <label class="form-label" for="cover_image"><?= $e->html('JPG, PNG, or WebP') ?></label>
-                <input class="form-control mb-2" id="cover_image" name="cover_image" type="file" accept="image/jpeg,image/png,image/webp" required>
-                <p class="form-text"><?= $e->html('Maximum ' . $coverLimit . ' MB. Replacing the image does not change a published course edition.') ?></p>
-                <button class="btn btn-primary btn-sm" type="submit"><?= $e->html('Save image') ?></button>
-            </form>
-        <?php endif; ?>
-    </section>
-    <p class="mb-3">
-        <a class="btn btn-outline-primary btn-sm"
-           href="/admin/courses/<?= $e->attr((string) $course->courseId) ?>/analytics">
-            <?= $e->html('Course insights') ?>
-        </a>
-        <a class="btn btn-outline-primary btn-sm ms-1"
-           href="/admin/courses/<?= $e->attr((string) $course->courseId) ?>/question-bank">
-            <?= $e->html('Open question bank') ?>
-        </a>
-    </p>
     <?php if ($flash !== null): ?>
-        <div class="alert alert-success"><?= $e->html($flash) ?></div>
+        <div class="alert alert-success" role="status"><?= $e->html($flash) ?></div>
     <?php endif; ?>
-    <h2 class="h5 mt-4"><?= $e->html('Editions') ?></h2>
-    <?php if ($detail->versions === []): ?>
-        <div class="acad-empty">
-            <p class="fw-semibold mb-1"><?= $e->html('No editions yet') ?></p>
-            <p class="text-muted mb-0"><?= $e->html('A new course usually starts with Edition 1. Open it from the course list after creation.') ?></p>
+
+    <div class="acad-split acad-split--wide">
+        <div>
+            <h2 class="h5"><?= $e->html('Editions') ?></h2>
+            <?php if ($detail->versions === []): ?>
+                <div class="acad-empty">
+                    <p class="fw-semibold mb-1"><?= $e->html('No editions yet') ?></p>
+                    <p class="text-muted mb-0"><?= $e->html('A new course usually starts with Edition 1. Open it from the course list after creation.') ?></p>
+                </div>
+            <?php else: ?>
+                <ul class="list-group">
+                    <?php foreach ($detail->versions as $version): ?>
+                        <?php $versionPath = $courseBase . '/versions/' . (string) $version->versionId; ?>
+                        <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div>
+                                <div class="fw-semibold">
+                                    <?= $e->html('Edition ' . (string) $version->versionNumber) ?>
+                                    <span class="badge <?= $version->isPublished() ? 'text-bg-success' : ($version->isLocked() ? 'text-bg-secondary' : 'text-bg-warning') ?>">
+                                        <?= $e->html($version->isPublished() ? 'Published' : ($version->isLocked() ? 'Locked' : 'Draft')) ?>
+                                    </span>
+                                </div>
+                                <div class="small text-muted"><?= $e->html($version->title) ?></div>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <a class="btn btn-sm <?= $version->isLocked() ? 'btn-outline-secondary' : 'btn-primary' ?>" href="<?= $e->attr($versionPath) ?>">
+                                    <?= $e->html($version->isLocked() ? 'View' : 'Edit') ?>
+                                </a>
+                                <a class="btn btn-sm btn-outline-secondary" href="<?= $e->attr($versionPath) ?>/curriculum"><?= $e->html('Chapters') ?></a>
+                                <a class="btn btn-sm btn-outline-secondary" href="<?= $e->attr($versionPath) ?>/admission"><?= $e->html('Eligibility') ?></a>
+                                <a class="btn btn-sm btn-outline-secondary" href="<?= $e->attr($versionPath) ?>/preview"><?= $e->html('Preview') ?></a>
+                            </div>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
         </div>
-    <?php else: ?>
-    <div class="table-responsive">
-        <table class="table table-sm">
-            <thead>
-            <tr>
-                <th><?= $e->html('Edition') ?></th>
-                <th><?= $e->html('Title') ?></th>
-                <th><?= $e->html('State') ?></th>
-                <th></th>
-            </tr>
-            </thead>
-            <tbody>
-            <?php foreach ($detail->versions as $version): ?>
-                <tr>
-                    <td><?= $e->html((string) $version->versionNumber) ?></td>
-                    <td><?= $e->html($version->title) ?></td>
-                    <td><?= $e->html($version->isPublished() ? 'Published' : ($version->isLocked() ? 'Locked' : 'Draft')) ?></td>
-                    <td class="text-end">
-                        <a href="/admin/courses/<?= $e->attr((string) $course->courseId) ?>/versions/<?= $e->attr((string) $version->versionId) ?>">
-                            <?= $e->html($version->isLocked() ? 'View' : 'Edit draft') ?>
-                        </a>
-                        <a class="ms-2" href="/admin/courses/<?= $e->attr((string) $course->courseId) ?>/versions/<?= $e->attr((string) $version->versionId) ?>/admission">
-                            <?= $e->html('Eligibility') ?>
-                        </a>
-                        <a class="ms-2" href="/admin/courses/<?= $e->attr((string) $course->courseId) ?>/versions/<?= $e->attr((string) $version->versionId) ?>/preview">
-                            <?= $e->html('Preview') ?>
-                        </a>
-                    </td>
-                </tr>
-            <?php endforeach; ?>
-            </tbody>
-        </table>
+        <div>
+            <section class="acad-panel">
+                <h2 class="h5"><?= $e->html('Course image') ?></h2>
+                <?php if ($detail->course->hasCover()): ?>
+                    <img class="acad-cover-preview mb-3" src="<?= $e->attr($courseBase . '/cover') ?>" alt="">
+                <?php else: ?>
+                    <p class="text-muted small"><?= $e->html('No image yet. The public page shows a letter until you add one.') ?></p>
+                <?php endif; ?>
+                <?php if ($canUploadCover): ?>
+                    <form method="post" enctype="multipart/form-data" action="<?= $e->attr($courseBase . '/cover') ?>">
+                        <input type="hidden" name="_csrf" value="<?= $e->attr($csrf) ?>">
+                        <label class="form-label" for="cover_image"><?= $e->html($detail->course->hasCover() ? 'Replace image' : 'Add an image') ?></label>
+                        <input class="form-control form-control-sm mb-2" id="cover_image" name="cover_image" type="file" accept="image/jpeg,image/png,image/webp" required>
+                        <p class="form-text"><?= $e->html('JPG, PNG, or WebP, up to ' . $coverLimit . ' MB. Replacing the image does not change a published edition.') ?></p>
+                        <button class="btn btn-outline-primary btn-sm" type="submit"><?= $e->html('Save image') ?></button>
+                    </form>
+                <?php endif; ?>
+            </section>
+        </div>
     </div>
-    <?php endif; ?>
 </div>
 <?php
 $content = ob_get_clean();

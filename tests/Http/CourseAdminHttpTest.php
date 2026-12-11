@@ -56,7 +56,7 @@ final class CourseAdminHttpTest extends TestCase
 
         $show = $this->request('GET', $location, $boot);
         self::assertSame(200, $show->getStatusCode());
-        self::assertStringContainsString('Draft (editable)', (string) $show->getBody());
+        self::assertStringContainsString('Draft, you can edit', (string) $show->getBody());
 
         $update = $this->request('POST', '/admin/courses/' . $courseId . '/versions/' . $versionId, $boot, [
             'title' => 'Updated title ' . $suffix,

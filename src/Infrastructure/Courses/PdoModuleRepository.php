@@ -136,6 +136,55 @@ final class PdoModuleRepository implements ModuleRepository
         return (int) $stmt->fetchColumn();
     }
 
+    public function swapSequence(int $courseVersionId, int $moduleIdA, int $moduleIdB): bool
+    {
+        $pdo = $this->connections->connection();
+        $stmt = $pdo->prepare(
+            'SELECT module_id, sequence FROM modules
+             WHERE course_version_id = :version_id AND module_id IN (:a, :b)
+             FOR UPDATE',
+        );
+        $stmt->execute(['version_id' => $courseVersionId, 'a' => $moduleIdA, 'b' => $moduleIdB]);
+        $sequences = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $sequences[(int) $row['module_id']] = (int) $row['sequence'];
+        }
+        if (count($sequences) !== 2) {
+            return false;
+        }
+
+        $max = $pdo->prepare('SELECT COALESCE(MAX(sequence), 0) + 1 FROM modules WHERE course_version_id = :version_id');
+        $max->execute(['version_id' => $courseVersionId]);
+        $parking = (int) $max->fetchColumn();
+
+        // UNIQUE (course_version_id, sequence) forbids a direct swap, so park one row on a free value first.
+        $set = $pdo->prepare('UPDATE modules SET sequence = :sequence, updated_at = :now WHERE module_id = :id');
+        $now = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
+        $set->execute(['sequence' => $parking, 'now' => $now, 'id' => $moduleIdA]);
+        $set->execute(['sequence' => $sequences[$moduleIdA], 'now' => $now, 'id' => $moduleIdB]);
+        $set->execute(['sequence' => $sequences[$moduleIdB], 'now' => $now, 'id' => $moduleIdA]);
+
+        return true;
+    }
+
+    public function updatePrerequisite(int $moduleId, ?int $prerequisiteModuleId): bool
+    {
+        $pdo = $this->connections->connection();
+        $stmt = $pdo->prepare(
+            'UPDATE modules SET prerequisite_module_id = :prerequisite, updated_at = :now
+             WHERE module_id = :id AND NOT (prerequisite_module_id <=> :prerequisite_check)',
+        );
+        // Only rows whose prerequisite actually changes are touched, which keeps the audit trail and updated_at honest.
+        $stmt->execute([
+            'prerequisite' => $prerequisiteModuleId,
+            'prerequisite_check' => $prerequisiteModuleId,
+            'now' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u'),
+            'id' => $moduleId,
+        ]);
+
+        return true;
+    }
+
     /**
      * @param array<string, mixed> $row
      */

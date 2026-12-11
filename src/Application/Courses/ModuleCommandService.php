@@ -184,6 +184,81 @@ final class ModuleCommandService
     }
 
     /**
+     * Move a chapter one place up or down. A move past either end is a harmless no-op.
+     */
+    public function move(AuthContext $auth, int $courseId, int $versionId, int $moduleId, string $direction): void
+    {
+        $actorUserId = $this->access->requireUserId($auth);
+        $at = $this->access->nowUtc();
+        $this->access->requireVersionMutableWithPermission($auth, $courseId, $versionId, 'module.manage', $at);
+        $this->requireModuleForVersion($moduleId, $versionId);
+
+        $step = CurriculumMoveDirection::step($direction);
+        $pdo = $this->connections->connection();
+        $pdo->beginTransaction();
+        try {
+            $siblings = $this->modules->listByCourseVersionId($versionId);
+            $ids = array_map(static fn (Module $module): int => $module->moduleId, $siblings);
+            $from = array_search($moduleId, $ids, true);
+            $to = $from === false ? -1 : $from + $step;
+            if ($from === false || !isset($ids[$to], $siblings[$from], $siblings[$to])) {
+                $pdo->rollBack();
+
+                return;
+            }
+
+            if (!$this->modules->swapSequence($versionId, $moduleId, $ids[$to])) {
+                throw new ConflictException('The chapter order changed. Reload the page and try again.');
+            }
+
+            $reordered = $ids;
+            [$reordered[$from], $reordered[$to]] = [$reordered[$to], $reordered[$from]];
+            $reordered = array_values($reordered);
+            $this->realignSequentialPrerequisites($siblings, $reordered);
+
+            $this->audit->record(
+                new CoursesAuditPayload(
+                    action: 'module.reordered',
+                    entityType: 'module',
+                    entityId: (string) $moduleId,
+                    previous: ['module_id' => $moduleId, 'version_id' => $versionId, 'sequence' => $siblings[$from]->sequence],
+                    next: ['module_id' => $moduleId, 'version_id' => $versionId, 'sequence' => $siblings[$to]->sequence],
+                ),
+                actorType: 'user',
+                actorUserId: $actorUserId,
+                source: 'course_admin',
+            );
+
+            $pdo->commit();
+        } catch (\Throwable $exception) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    /**
+     * A "sequential" chapter is stored with the chapter before it as its prerequisite; keep that true after a move.
+     *
+     * @param list<Module> $before
+     * @param list<int> $orderedIds
+     */
+    private function realignSequentialPrerequisites(array $before, array $orderedIds): void
+    {
+        $byId = [];
+        foreach ($before as $module) {
+            $byId[$module->moduleId] = $module;
+        }
+        foreach ($orderedIds as $index => $id) {
+            if (($byId[$id]->releaseRule ?? null) !== ModuleReleaseRule::SEQUENTIAL) {
+                continue;
+            }
+            $this->modules->updatePrerequisite($id, $index === 0 ? null : $orderedIds[$index - 1]);
+        }
+    }
+
+    /**
      * @param array<string, mixed> $input
      * @return array{
      *   title: string,

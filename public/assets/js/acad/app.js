@@ -10,12 +10,25 @@
   Academy.Lessons = {
     boot() {
       document.querySelectorAll('[data-acad-lesson-form]').forEach((form) => {
-        const kindControl = form.querySelector('[data-acad-lesson-kind]');
-        if (kindControl === null) {
+        const kindControls = form.querySelectorAll('[data-acad-lesson-kind]');
+        if (kindControls.length === 0) {
           return;
         }
+        // The kind is either a <select>/hidden input or a group of radio tiles.
+        const currentKind = () => {
+          for (const control of kindControls) {
+            if (control instanceof HTMLInputElement && control.type === 'radio') {
+              if (control.checked) {
+                return control.value;
+              }
+              continue;
+            }
+            return control.value;
+          }
+          return '';
+        };
         const apply = () => {
-          const kind = kindControl.value;
+          const kind = currentKind();
           form.querySelectorAll('[data-acad-lesson-panel]').forEach((panel) => {
             const kinds = (panel.getAttribute('data-acad-lesson-panel') || '').split(/\s+/);
             const show = kinds.includes(kind);
@@ -31,7 +44,7 @@
             });
           });
         };
-        kindControl.addEventListener('change', apply);
+        kindControls.forEach((control) => control.addEventListener('change', apply));
         apply();
         form.addEventListener('click', (event) => {
           const target = event.target;

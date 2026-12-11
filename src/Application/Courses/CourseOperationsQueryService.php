@@ -165,10 +165,12 @@ final class CourseOperationsQueryService
 
         $counts = $this->outlineCounts($auth, $courseId, $versionId);
         $base = '/admin/courses/' . $courseId . '/versions/' . $versionId;
+        // Same placeholder the publish validator rejects, so the checklist never says "done" for starter text.
+        $isReal = static fn (string $text): bool => trim($text) !== '' && !str_contains($text, 'Draft — update before publish');
         $infoComplete = trim($version->title) !== ''
-            && trim($version->description) !== ''
-            && trim($version->learningObjectives) !== ''
-            && trim($version->intendedAudience) !== '';
+            && $isReal($version->description)
+            && $isReal($version->learningObjectives)
+            && $isReal($version->intendedAudience);
         $feeSet = trim($version->standardFee) !== '';
         $eligibilityCount = $this->countEligibilityRules($versionId);
         $batchCount = $this->countBatchesForVersion($versionId);

@@ -244,6 +244,63 @@ final class ContentItemCommandService
     }
 
     /**
+     * Move a lesson one place up or down inside its chapter. A move past either end is a harmless no-op.
+     */
+    public function move(
+        AuthContext $auth,
+        int $courseId,
+        int $versionId,
+        int $moduleId,
+        int $contentId,
+        string $direction,
+    ): void {
+        $actorUserId = $this->access->requireUserId($auth);
+        $at = $this->access->nowUtc();
+        $this->access->requireVersionMutableWithPermission($auth, $courseId, $versionId, 'content.manage', $at);
+        $this->requireModuleForVersion($moduleId, $versionId);
+        $this->requireContentForModule($contentId, $moduleId);
+
+        $step = CurriculumMoveDirection::step($direction);
+        $pdo = $this->connections->connection();
+        $pdo->beginTransaction();
+        try {
+            $siblings = $this->contentItems->listByModuleId($moduleId);
+            $ids = array_map(static fn (ContentItem $item): int => $item->contentId, $siblings);
+            $from = array_search($contentId, $ids, true);
+            $to = $from === false ? -1 : $from + $step;
+            if ($from === false || !isset($ids[$to], $siblings[$from], $siblings[$to])) {
+                $pdo->rollBack();
+
+                return;
+            }
+
+            if (!$this->contentItems->swapSequence($moduleId, $contentId, $ids[$to])) {
+                throw new ConflictException('The lesson order changed. Reload the page and try again.');
+            }
+
+            $this->audit->record(
+                new CoursesAuditPayload(
+                    action: 'content_item.reordered',
+                    entityType: 'content_item',
+                    entityId: (string) $contentId,
+                    previous: ['content_id' => $contentId, 'module_id' => $moduleId, 'sequence' => $siblings[$from]->sequence],
+                    next: ['content_id' => $contentId, 'module_id' => $moduleId, 'sequence' => $siblings[$to]->sequence],
+                ),
+                actorType: 'user',
+                actorUserId: $actorUserId,
+                source: 'course_admin',
+            );
+
+            $pdo->commit();
+        } catch (\Throwable $exception) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    /**
      * @param array<string, mixed> $input
      * @return array<string, mixed>
      */

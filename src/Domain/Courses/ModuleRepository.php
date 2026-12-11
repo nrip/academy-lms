@@ -42,4 +42,11 @@ interface ModuleRepository
     public function delete(int $moduleId): bool;
 
     public function countContentItems(int $moduleId): int;
+
+    /**
+     * Exchange the display order of two chapters of one version. Runs inside the caller's transaction.
+     */
+    public function swapSequence(int $courseVersionId, int $moduleIdA, int $moduleIdB): bool;
+
+    public function updatePrerequisite(int $moduleId, ?int $prerequisiteModuleId): bool;
 }

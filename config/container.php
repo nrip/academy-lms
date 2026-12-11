@@ -2422,6 +2422,14 @@ return static function (): ContainerInterface {
                 'module.manage',
             );
             $courseAdminAccess->requirePermission(
+                $router->post('/admin/courses/{courseId}/versions/{versionId}/modules/{moduleId}/move', [CourseCurriculumController::class, 'moveModule']),
+                'module.manage',
+            );
+            $courseAdminAccess->requirePermission(
+                $router->post('/admin/courses/{courseId}/versions/{versionId}/modules/{moduleId}/content/{contentId}/move', [CourseCurriculumController::class, 'moveContent']),
+                'content.manage',
+            );
+            $courseAdminAccess->requirePermission(
                 $router->post('/admin/courses/{courseId}/versions/{versionId}/modules/{moduleId}/content', [CourseCurriculumController::class, 'createContent']),
                 'content.manage',
             );

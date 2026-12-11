@@ -21,7 +21,8 @@ $starts = $lesson?->delivery->liveStartsAt?->setTimezone($india)->format('Y-m-d\
 $ends = $lesson?->delivery->liveEndsAt?->setTimezone($india)->format('Y-m-d\TH:i') ?? '';
 $fileLabel = $lesson?->delivery->originalFilename;
 ?>
-<div>
+<div class="col-12">
+<div class="row g-3">
     <?php if ($lockedKind): ?>
         <input type="hidden" name="lesson_kind" value="<?= $e->attr($selectedKind) ?>" data-acad-lesson-kind>
     <?php endif; ?>
@@ -99,4 +100,5 @@ $fileLabel = $lesson?->delivery->originalFilename;
     <div class="col-12" data-acad-lesson-panel="quiz">
         <p class="small text-muted mb-0"><?= $e->html('Add the quiz, then open it to add questions. Learners complete it by passing.') ?></p>
     </div>
+</div>
 </div>

@@ -130,6 +130,51 @@ final class CourseCurriculumController
     /**
      * @param array<string, string> $args
      */
+    public function moveModule(ServerRequestInterface $request, array $args): ResponseInterface
+    {
+        $courseId = (int) ($args['courseId'] ?? 0);
+        $versionId = (int) ($args['versionId'] ?? 0);
+        $moduleId = (int) ($args['moduleId'] ?? 0);
+        $direction = (string) ($this->body($request)['direction'] ?? '');
+
+        try {
+            $this->modules->move($this->auth($request), $courseId, $versionId, $moduleId, $direction);
+        } catch (ValidationException | ConflictException | NotFoundException $exception) {
+            return $this->errorResponse($request, $courseId, $versionId, $exception);
+        }
+
+        return new RedirectResponse(
+            $this->curriculumPath($courseId, $versionId) . '?moved=1#chapter-' . $moduleId,
+            303,
+        );
+    }
+
+    /**
+     * @param array<string, string> $args
+     */
+    public function moveContent(ServerRequestInterface $request, array $args): ResponseInterface
+    {
+        $courseId = (int) ($args['courseId'] ?? 0);
+        $versionId = (int) ($args['versionId'] ?? 0);
+        $moduleId = (int) ($args['moduleId'] ?? 0);
+        $contentId = (int) ($args['contentId'] ?? 0);
+        $direction = (string) ($this->body($request)['direction'] ?? '');
+
+        try {
+            $this->contentItems->move($this->auth($request), $courseId, $versionId, $moduleId, $contentId, $direction);
+        } catch (ValidationException | ConflictException | NotFoundException $exception) {
+            return $this->errorResponse($request, $courseId, $versionId, $exception);
+        }
+
+        return new RedirectResponse(
+            $this->curriculumPath($courseId, $versionId) . '?moved=1#lesson-' . $contentId,
+            303,
+        );
+    }
+
+    /**
+     * @param array<string, string> $args
+     */
     public function createContent(ServerRequestInterface $request, array $args): ResponseInterface
     {
         $courseId = (int) ($args['courseId'] ?? 0);
@@ -332,6 +377,9 @@ final class CourseCurriculumController
     private function flash(ServerRequestInterface $request): ?string
     {
         $params = $request->getQueryParams();
+        if (isset($params['moved'])) {
+            return 'Order updated.';
+        }
         if (isset($params['module_saved'])) {
             return 'Module saved.';
         }
