@@ -160,7 +160,8 @@ final class LoginHttpTest extends TestCase
                     $this->csrfCookieName => $csrf,
                 ]),
         );
-        self::assertContains($get->getStatusCode(), [404, 405]);
+        // GET shows a confirm page only; it never ends the session.
+        self::assertSame(200, $get->getStatusCode());
 
         $post = ApplicationFactory::handle(
             (new ServerRequest([], [], 'http://localhost/logout', 'POST'))

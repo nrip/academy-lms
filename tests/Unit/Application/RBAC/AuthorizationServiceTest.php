@@ -67,6 +67,11 @@ final class AuthorizationServiceTest extends TestCase
     private function permissions(array $keys): PermissionRepository
     {
         return new class ($keys) implements PermissionRepository {
+            public function listUserIdsWithPermission(string $permissionKey): array
+            {
+                return [];
+            }
+
             /** @param list<string> $keys */
             public function __construct(private readonly array $keys)
             {

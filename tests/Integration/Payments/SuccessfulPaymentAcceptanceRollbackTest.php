@@ -444,6 +444,11 @@ final class SuccessfulPaymentAcceptanceRollbackTest extends TestCase
                     return $this->inner->findByApplicationId($applicationId);
                 }
 
+                public function hasActiveEnrolmentOnCourse(int $userId, int $courseId): bool
+                {
+                    return $this->inner->hasActiveEnrolmentOnCourse($userId, $courseId);
+                }
+
                 public function findByApplicationIdForUpdate(int $applicationId): ?Enrolment
                 {
                     return $this->inner->findByApplicationIdForUpdate($applicationId);

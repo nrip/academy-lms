@@ -73,6 +73,11 @@ final class NavigationMenuBuilderTest extends TestCase
     private function builder(array $keys, int $unread = 0): NavigationMenuBuilder
     {
         $repo = new class ($keys) implements PermissionRepository {
+            public function listUserIdsWithPermission(string $permissionKey): array
+            {
+                return [];
+            }
+
             /** @param list<string> $keys */
             public function __construct(private readonly array $keys)
             {

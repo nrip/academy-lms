@@ -127,6 +127,11 @@ final class Wp01bFailureSemanticsTest extends TestCase
     public function testPermissionStoreFailureReturns503Not403(): void
     {
         $permissions = new class () implements PermissionRepository {
+            public function listUserIdsWithPermission(string $permissionKey): array
+            {
+                return [];
+            }
+
             public function permissionKeysForUser(int $userId): array
             {
                 throw new \RuntimeException('forced permission failure');

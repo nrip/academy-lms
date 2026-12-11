@@ -77,7 +77,7 @@ final class LearnerInboxHttpTest extends TestCase
         }
 
         $after = $this->get('/notifications', $owner['applicant_session']);
-        self::assertStringContainsString('No unread updates.', (string) $after->getBody());
+        self::assertStringContainsString('You are up to date', (string) $after->getBody());
     }
 
     private function applicationReferenceFor(int $userId): string

@@ -190,6 +190,11 @@ final class PostLoginDestinationResolverTest extends TestCase
     private function resolver(array $keys): PostLoginDestinationResolver
     {
         $repo = new class ($keys) implements PermissionRepository {
+            public function listUserIdsWithPermission(string $permissionKey): array
+            {
+                return [];
+            }
+
             /** @param list<string> $keys */
             public function __construct(private readonly array $keys)
             {

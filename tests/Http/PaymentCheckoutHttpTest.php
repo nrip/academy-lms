@@ -44,7 +44,7 @@ final class PaymentCheckoutHttpTest extends TestCase
         self::assertSame(200, $response->getStatusCode());
         $body = (string) $response->getBody();
         self::assertStringContainsString('Checkout', $body);
-        self::assertStringContainsString('payment_pending', $body);
+        self::assertStringContainsString('payment pending', $body);
     }
 
     public function testInitiatePostCreatesAttemptAndCheckoutReturnShowsConfirming(): void

@@ -169,6 +169,11 @@ final class Wp01bCookieClearanceTest extends TestCase
         );
 
         $permissions = new class () implements PermissionRepository {
+            public function listUserIdsWithPermission(string $permissionKey): array
+            {
+                return [];
+            }
+
             public function permissionKeysForUser(int $userId): array
             {
                 return ['rbac.role.view'];

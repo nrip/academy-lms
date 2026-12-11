@@ -26,7 +26,13 @@ SQL);
 
     public function down(): void
     {
-        $this->execute('ALTER TABLE learning_questions DROP INDEX idx_learning_questions_content_audience_asked');
+        // The content_id foreign key leans on this index's leading column, so hand it back its own
+        // index (the name MySQL generates implicitly) in the same statement that drops ours.
+        $this->execute(
+            'ALTER TABLE learning_questions
+                DROP INDEX idx_learning_questions_content_audience_asked,
+                ADD INDEX fk_learning_questions_content (content_id)',
+        );
         $this->execute('ALTER TABLE learning_questions DROP CHECK chk_learning_questions_audience');
         $this->execute('ALTER TABLE learning_questions DROP COLUMN audience');
     }
