@@ -83,6 +83,14 @@ $course = $detail->course;
                                 <a class="btn btn-sm btn-outline-secondary" href="<?= $e->attr($versionPath) ?>/curriculum"><?= $e->html('Chapters') ?></a>
                                 <a class="btn btn-sm btn-outline-secondary" href="<?= $e->attr($versionPath) ?>/admission"><?= $e->html('Eligibility') ?></a>
                                 <a class="btn btn-sm btn-outline-secondary" href="<?= $e->attr($versionPath) ?>/preview"><?= $e->html('Preview') ?></a>
+                                <?php if ($version->isLocked()): ?>
+                                    <?php
+                                    $action = $versionPath . '/clone';
+                                    $buttonClass = 'btn btn-sm btn-primary';
+                                    $label = 'Create the next edition';
+                                    require dirname(__DIR__, 3) . '/partials/clone_edition_form.php';
+                                    ?>
+                                <?php endif; ?>
                             </div>
                         </li>
                     <?php endforeach; ?>

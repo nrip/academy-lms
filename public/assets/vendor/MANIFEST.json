@@ -1,8 +1,9 @@
 {
-  "generatedAt": "2026-09-13T11:39:20.917Z",
+  "generatedAt": "2026-12-13T19:41:43.601Z",
   "packages": {
     "bootstrap": "5.3.3",
     "jquery": "3.7.1",
-    "pdfjs-dist": "4.10.38"
+    "pdfjs-dist": "4.10.38",
+    "trumbowyg": "2.31.0"
   }
 }

@@ -42,7 +42,11 @@ $kindHints = [
     LessonKind::LIVE_SESSION => 'Scheduled class',
     LessonKind::QUIZ => 'Questions to pass',
 ];
-$pageScripts = ['/assets/js/acad/course-author.js'];
+$pageStyles = ['/assets/vendor/trumbowyg/ui/trumbowyg.min.css'];
+$pageScripts = [
+    '/assets/vendor/trumbowyg/trumbowyg.min.js',
+    '/assets/js/acad/course-author.js',
+];
 
 ob_start();
 ?>
@@ -79,11 +83,13 @@ ob_start();
 
     <?php if (!$editable): ?>
         <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <span><?= $e->html('This edition is published, so chapters and lessons cannot be changed. Create the next edition to make changes.') ?></span>
-            <form method="post" action="<?= $e->attr($base) ?>/clone">
-                <input type="hidden" name="_csrf" value="<?= $e->attr($csrf) ?>">
-                <button class="btn btn-outline-secondary btn-sm" type="submit"><?= $e->html('Create the next edition') ?></button>
-            </form>
+            <span><?= $e->html('This edition is published, so chapters and lessons cannot be changed. Create the next edition to start from a copy.') ?></span>
+            <?php
+            $action = $base . '/clone';
+            $buttonClass = 'btn btn-primary btn-sm';
+            $label = 'Create the next edition';
+            require dirname(__DIR__, 3) . '/partials/clone_edition_form.php';
+            ?>
         </div>
     <?php endif; ?>
 

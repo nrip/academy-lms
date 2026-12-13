@@ -71,8 +71,14 @@ ob_start();
     <?php endif; ?>
 
     <?php if ($version->isLocked()): ?>
-        <div class="alert alert-warning">
-            <?= $e->html('This edition cannot be changed. Create the next edition to update eligibility or required documents.') ?>
+        <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <span><?= $e->html('This edition cannot be changed. Create the next edition to start from a copy, then update eligibility or required documents.') ?></span>
+            <?php
+            $action = $base . '/clone';
+            $buttonClass = 'btn btn-primary btn-sm';
+            $label = 'Create the next edition';
+            require dirname(__DIR__, 3) . '/partials/clone_edition_form.php';
+            ?>
         </div>
     <?php endif; ?>
 

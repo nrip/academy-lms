@@ -35,16 +35,9 @@ $fileLabel = $lesson?->delivery->originalFilename;
 
     <div class="col-12" data-acad-lesson-panel="rich_text">
         <label class="form-label" for="rich_<?= $e->attr($idSuffix) ?>"><?= $e->html('Lesson text') ?></label>
-        <div class="d-flex flex-wrap gap-1 mb-2">
-            <button class="btn btn-outline-secondary btn-sm" type="button" data-acad-insert="strong"><?= $e->html('Bold') ?></button>
-            <button class="btn btn-outline-secondary btn-sm" type="button" data-acad-insert="em"><?= $e->html('Italic') ?></button>
-            <button class="btn btn-outline-secondary btn-sm" type="button" data-acad-insert="h2"><?= $e->html('Heading') ?></button>
-            <button class="btn btn-outline-secondary btn-sm" type="button" data-acad-insert="ul"><?= $e->html('List') ?></button>
-            <button class="btn btn-outline-secondary btn-sm" type="button" data-acad-insert="a"><?= $e->html('Link') ?></button>
-        </div>
-        <textarea class="form-control form-control-sm" id="rich_<?= $e->attr($idSuffix) ?>" name="lesson_body_rich" rows="6"
+        <textarea class="form-control" id="rich_<?= $e->attr($idSuffix) ?>" name="lesson_body_rich" rows="8"
                   data-acad-rich data-acad-required="1"><?= $e->html($body) ?></textarea>
-        <div class="form-text"><?= $e->html('Bold, italic, headings, lists, and HTTPS links are kept. Other formatting is removed.') ?></div>
+        <div class="form-text"><?= $e->html('Use the toolbar: Bold, Italic, Heading, List, and Link. You can type as you would in a document.') ?></div>
     </div>
 
     <div class="col-12" data-acad-lesson-panel="video_embed video_link">

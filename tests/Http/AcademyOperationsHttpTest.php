@@ -113,6 +113,7 @@ final class AcademyOperationsHttpTest extends TestCase
         $editionBody = (string) $edition->getBody();
         self::assertStringContainsString('Publishing locks this edition', $editionBody);
         self::assertStringContainsString('Create the next edition', $editionBody);
+        self::assertStringContainsString('start from a copy', $editionBody);
         self::assertStringNotContainsString('CourseVersion', $editionBody);
 
         $chapters = $this->request(

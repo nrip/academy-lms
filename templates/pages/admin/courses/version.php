@@ -99,17 +99,27 @@ ob_start();
         </div>
         <div class="d-flex flex-wrap gap-2">
             <a class="btn btn-outline-secondary btn-sm" href="<?= $e->attr($versionBase) ?>/preview"><?= $e->html('Preview as learner') ?></a>
+            <?php if ($version->isLocked()): ?>
+                <?php
+                $action = $versionBase . '/clone';
+                $buttonClass = 'btn btn-primary btn-sm';
+                $label = 'Create the next edition';
+                require dirname(__DIR__, 3) . '/partials/clone_edition_form.php';
+                ?>
+            <?php endif; ?>
             <div class="dropdown">
                 <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <?= $e->html('More') ?>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
+                    <?php if (!$version->isLocked()): ?>
                     <li>
                         <form method="post" action="<?= $e->attr($versionBase) ?>/clone">
                             <input type="hidden" name="_csrf" value="<?= $e->attr($csrf) ?>">
                             <button class="dropdown-item" type="submit"><?= $e->html('Create the next edition') ?></button>
                         </form>
                     </li>
+                    <?php endif; ?>
                     <?php if ($version->isLocked()): ?>
                         <li><a class="dropdown-item" href="<?= $e->attr($versionBase) ?>/batches/new"><?= $e->html('Create batch') ?></a></li>
                     <?php endif; ?>
@@ -153,8 +163,17 @@ ob_start();
     <?php endif; ?>
 
     <?php if ($version->isLocked()): ?>
-        <div class="alert alert-warning">
-            <?= $e->html('This edition is published. Chapters, lessons, the fee, eligibility, and required documents cannot be changed. Use "More" and choose "Create the next edition" to make changes.') ?>
+        <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+                <p class="mb-1 fw-semibold"><?= $e->html('This edition is published and cannot be edited.') ?></p>
+                <p class="mb-0"><?= $e->html('Create the next edition to start from a copy of this one. The published edition stays as learners see it.') ?></p>
+            </div>
+            <?php
+            $action = $versionBase . '/clone';
+            $buttonClass = 'btn btn-primary';
+            $label = 'Create the next edition';
+            require dirname(__DIR__, 3) . '/partials/clone_edition_form.php';
+            ?>
         </div>
         <section class="acad-panel mb-4">
             <dl class="row mb-0">

@@ -37,6 +37,10 @@
               if (field instanceof HTMLButtonElement) {
                 return;
               }
+              if (field instanceof HTMLTextAreaElement && field.hasAttribute('data-acad-rich')) {
+                field.required = show && field.getAttribute('data-acad-required') === '1';
+                return;
+              }
               field.disabled = !show;
               if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
                 field.required = show && field.getAttribute('data-acad-required') === '1';
@@ -46,31 +50,11 @@
         };
         kindControls.forEach((control) => control.addEventListener('change', apply));
         apply();
-        form.addEventListener('click', (event) => {
+        form.addEventListener('change', (event) => {
           const target = event.target;
-          if (!(target instanceof Element)) {
-            return;
+          if (target instanceof Element && target.closest('[data-acad-lesson-kind]') && Academy.Author && Academy.Author.syncRichText) {
+            Academy.Author.syncRichText(form);
           }
-          const button = target.closest('[data-acad-insert]');
-          if (button === null || !form.contains(button)) {
-            return;
-          }
-          const textarea = form.querySelector('[data-acad-rich]');
-          if (!(textarea instanceof HTMLTextAreaElement) || textarea.disabled) {
-            return;
-          }
-          const tag = button.getAttribute('data-acad-insert') || '';
-          const snippets = {
-            strong: '<strong></strong>',
-            em: '<em></em>',
-            h2: '<h2></h2>',
-            ul: '<ul><li></li></ul>',
-            a: '<a href="https://"></a>',
-          };
-          const snippet = snippets[tag] || '';
-          const start = textarea.selectionStart;
-          textarea.setRangeText(snippet, start, textarea.selectionEnd, 'end');
-          textarea.focus();
         });
       });
     },

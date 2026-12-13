@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Copies only approved Phase 0 frontend assets from node_modules into public/assets/vendor.
+ * Copies approved frontend assets from node_modules into public/assets/vendor.
  * Do not add undocumented vendor files by hand.
  */
 import { cpSync, mkdirSync, rmSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -37,6 +37,14 @@ const packages = [
     directories: [
       { from: 'cmaps', to: 'pdfjs/cmaps' },
       { from: 'standard_fonts', to: 'pdfjs/standard_fonts' },
+    ],
+  },
+  {
+    name: 'trumbowyg',
+    files: [
+      { from: 'dist/trumbowyg.min.js', to: 'trumbowyg/trumbowyg.min.js' },
+      { from: 'dist/ui/trumbowyg.min.css', to: 'trumbowyg/ui/trumbowyg.min.css' },
+      { from: 'dist/ui/icons.svg', to: 'trumbowyg/ui/icons.svg' },
     ],
   },
 ];

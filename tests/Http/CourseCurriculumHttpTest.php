@@ -114,6 +114,24 @@ final class CourseCurriculumHttpTest extends TestCase
         );
         self::assertSame(303, $c3->getStatusCode());
 
+        $rich = $this->request(
+            'POST',
+            '/admin/courses/' . $courseId . '/versions/' . $versionId . '/modules/' . $module2Id . '/content',
+            $boot,
+            [
+                'lesson_kind' => 'rich_text',
+                'title' => 'Rich notes',
+                'lesson_body_rich' => '<p>Use <strong>bold</strong> and <em>italic</em>.</p><script>alert(1)</script>',
+            ],
+        );
+        self::assertSame(303, $rich->getStatusCode());
+        $stored = $pdo->query(
+            "SELECT body_text FROM content_items WHERE module_id = {$module2Id} AND title = 'Rich notes'",
+        )->fetchColumn();
+        self::assertIsString($stored);
+        self::assertStringContainsString('<strong>bold</strong>', $stored);
+        self::assertStringNotContainsString('<script>', $stored);
+
         $outline = $this->request('GET', $curriculumPath, $boot);
         $html = (string) $outline->getBody();
         self::assertSame(200, $outline->getStatusCode());
@@ -123,6 +141,10 @@ final class CourseCurriculumHttpTest extends TestCase
         self::assertStringContainsString('Module 1', $html);
         self::assertStringContainsString('Module 2', $html);
         self::assertStringContainsString('Video upload', $html);
+        self::assertStringContainsString('Use the toolbar', $html);
+        self::assertStringContainsString('data-acad-rich', $html);
+        self::assertStringContainsString('trumbowyg.min.js', $html);
+        self::assertStringContainsString('Rich notes', $html);
         self::assertStringContainsString('Live session', $html);
         self::assertStringContainsString('Audio upload', $html);
         self::assertStringNotContainsString('Object key', $html);

@@ -133,6 +133,22 @@ final class CourseAdminHttpTest extends TestCase
         );
         self::assertSame(409, $response->getStatusCode());
         self::assertStringContainsString('immutable', (string) $response->getBody());
+
+        $edition = $this->request(
+            'GET',
+            '/admin/courses/' . $seeded['course_id'] . '/versions/' . $seeded['version_id'],
+            $boot,
+        );
+        self::assertSame(200, $edition->getStatusCode());
+        $editionBody = (string) $edition->getBody();
+        self::assertStringContainsString('Create the next edition', $editionBody);
+        self::assertStringContainsString('start from a copy', $editionBody);
+        self::assertStringContainsString('/clone', $editionBody);
+        self::assertStringNotContainsString('CourseVersion', $editionBody);
+
+        $show = $this->request('GET', '/admin/courses/' . $seeded['course_id'], $boot);
+        self::assertSame(200, $show->getStatusCode());
+        self::assertStringContainsString('Create the next edition', (string) $show->getBody());
     }
 
     public function testCoverIsPublicOnlyAfterPublishAndNeverExposesTheStorageKey(): void

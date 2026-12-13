@@ -387,7 +387,7 @@ final class CourseAdminController
             return 'Course version published. It is now locked and listed in the catalogue.';
         }
         if (isset($params['cloned'])) {
-            return 'New Draft CourseVersion created from the selected version.';
+            return 'A new draft edition is ready. It is a copy of the one you selected — you can edit this copy. The original edition is unchanged.';
         }
         if (isset($params['batch_created'])) {
             return 'Batch created and open for applications.';

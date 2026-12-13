@@ -111,6 +111,72 @@
       this.bootFeePreview();
       this.bootBackToTop();
       this.revealAlert();
+      this.bootRichText();
+    },
+
+    bootRichText() {
+      document.querySelectorAll('[data-acad-lesson-form]').forEach((form) => this.syncRichText(form));
+      document.querySelectorAll('.collapse').forEach((panel) => {
+        panel.addEventListener('shown.bs.collapse', () => {
+          this.syncRichText(panel);
+        });
+      });
+      document.addEventListener('submit', (event) => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement) || typeof global.jQuery === 'undefined') {
+          return;
+        }
+        const $ = global.jQuery;
+        form.querySelectorAll('[data-acad-rich]').forEach((textarea) => {
+          const $field = $(textarea);
+          if (!$field.data('trumbowyg')) {
+            return;
+          }
+          const html = String($field.trumbowyg('html') || '');
+          const text = html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/gi, ' ').trim();
+          $field.val(text === '' ? '' : html);
+        });
+      }, true);
+    },
+
+    syncRichText(scope) {
+      if (typeof global.jQuery === 'undefined' || typeof global.jQuery.fn.trumbowyg !== 'function') {
+        return;
+      }
+      const $ = global.jQuery;
+      const root = scope instanceof Element ? scope : document;
+      root.querySelectorAll('[data-acad-rich]').forEach((textarea) => {
+        if (!(textarea instanceof HTMLTextAreaElement)) {
+          return;
+        }
+        const panel = textarea.closest('[data-acad-lesson-panel]');
+        const visible = panel !== null && !panel.hidden && textarea.getClientRects().length > 0;
+        const $field = $(textarea);
+        if (visible) {
+          textarea.disabled = false;
+          if ($field.data('trumbowyg')) {
+            return;
+          }
+          $field.trumbowyg({
+            svgPath: '/assets/vendor/trumbowyg/ui/icons.svg',
+            autogrow: true,
+            semantic: true,
+            resetCss: true,
+            btns: [
+              ['strong', 'em'],
+              ['h2'],
+              ['unorderedList', 'orderedList'],
+              ['link'],
+              ['removeformat'],
+            ],
+            tagsToRemove: ['script', 'style', 'iframe', 'object', 'embed', 'form', 'input'],
+          });
+          return;
+        }
+        if ($field.data('trumbowyg')) {
+          $field.trumbowyg('destroy');
+        }
+      });
     },
 
     bootConfirm() {
