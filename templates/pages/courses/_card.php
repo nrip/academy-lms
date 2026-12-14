@@ -32,7 +32,13 @@ $initial = mb_strtoupper(mb_substr($version->title, 0, 1));
                 <?= $e->html($version->title) ?>
             </a>
         </h2>
-        <p class="acad-course-card__audience"><?= $e->html($version->intendedAudience) ?></p>
+        <p class="acad-course-card__audience"><?= $e->html(trim(preg_replace('/\s+/', ' ', strip_tags($version->intendedAudience)) ?? $version->intendedAudience)) ?></p>
+        <?php
+        $facultyLine = \Academy\Domain\Courses\FacultyRoster::cardLine($version->faculty);
+        if ($facultyLine !== null):
+            ?>
+            <p class="acad-course-card__faculty small mb-2"><?= $e->html($facultyLine) ?></p>
+        <?php endif; ?>
         <?php if ($nextBatchName !== null): ?>
             <p class="acad-course-card__intake small mb-2"><?= $e->html('Next intake: ' . $nextBatchName) ?></p>
         <?php endif; ?>

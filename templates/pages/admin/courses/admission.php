@@ -59,7 +59,7 @@ ob_start();
     </header>
     <?php
     $versionBase = $base;
-    $currentStep = 3;
+    $currentStep = 4;
     require dirname(__DIR__, 3) . '/partials/author_steps.php';
     ?>
 

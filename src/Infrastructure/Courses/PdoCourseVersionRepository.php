@@ -17,8 +17,8 @@ final class PdoCourseVersionRepository implements CourseVersionRepository
     private const COLUMNS = 'version_id, course_id, version_number, title, description,
         learning_objectives, intended_audience, syllabus_summary, admission_mode, delivery_type,
         duration_text, validity_period_days, standard_fee, gst_rate, currency, certificate_type,
-        faq_json, status, published_at, locked_at, locked_reason, cloned_from_version_id,
-        created_at, updated_at';
+        faq_json, faculty_json, catalogue_layout_json, status, published_at, locked_at, locked_reason,
+        cloned_from_version_id, created_at, updated_at';
 
     public function __construct(
         private readonly ConnectionFactory $connections,
@@ -73,18 +73,29 @@ final class PdoCourseVersionRepository implements CourseVersionRepository
         if ($fields['faq'] !== null) {
             $faqJson = json_encode($fields['faq'], JSON_THROW_ON_ERROR);
         }
+        $facultyJson = null;
+        $faculty = $fields['faculty'] ?? null;
+        if (is_array($faculty)) {
+            $facultyJson = json_encode($faculty, JSON_THROW_ON_ERROR);
+        }
+        $layoutJson = null;
+        $layout = $fields['catalogue_layout'] ?? null;
+        if (is_array($layout)) {
+            $layoutJson = json_encode($layout, JSON_THROW_ON_ERROR);
+        }
 
         $stmt = $pdo->prepare(
             'INSERT INTO course_versions (
                 course_id, version_number, title, description, learning_objectives, intended_audience,
                 syllabus_summary, admission_mode, delivery_type, duration_text, validity_period_days,
-                standard_fee, gst_rate, currency, certificate_type, faq_json, status,
-                published_at, locked_at, locked_reason, cloned_from_version_id, created_at, updated_at
+                standard_fee, gst_rate, currency, certificate_type, faq_json, faculty_json,
+                catalogue_layout_json, status, published_at, locked_at, locked_reason,
+                cloned_from_version_id, created_at, updated_at
              ) VALUES (
                 :course_id, :version_number, :title, :description, :learning_objectives, :intended_audience,
                 :syllabus_summary, :admission_mode, :delivery_type, :duration_text, :validity_period_days,
-                :standard_fee, :gst_rate, :currency, :certificate_type, :faq_json, :status,
-                NULL, NULL, NULL, :cloned_from_version_id, :created_at, :updated_at
+                :standard_fee, :gst_rate, :currency, :certificate_type, :faq_json, :faculty_json,
+                :catalogue_layout_json, :status, NULL, NULL, NULL, :cloned_from_version_id, :created_at, :updated_at
              )',
         );
         $stmt->execute([
@@ -104,6 +115,8 @@ final class PdoCourseVersionRepository implements CourseVersionRepository
             'currency' => $fields['currency'],
             'certificate_type' => $fields['certificate_type'],
             'faq_json' => $faqJson,
+            'faculty_json' => $facultyJson,
+            'catalogue_layout_json' => $layoutJson,
             'status' => CourseVersionStatus::DRAFT,
             'cloned_from_version_id' => $fields['cloned_from_version_id'] ?? null,
             'created_at' => $now,
@@ -147,6 +160,41 @@ final class PdoCourseVersionRepository implements CourseVersionRepository
             'gst_rate' => $fields['gst_rate'],
             'currency' => $fields['currency'],
             'certificate_type' => $fields['certificate_type'],
+            'updated_at' => $now,
+            'version_id' => $versionId,
+            'draft_status' => CourseVersionStatus::DRAFT,
+        ]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    public function updateDraftCataloguePage(int $versionId, array $fields): bool
+    {
+        $pdo = $this->connections->connection();
+        $now = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u');
+        $faqJson = $fields['faq'] === null ? null : json_encode($fields['faq'], JSON_THROW_ON_ERROR);
+        $facultyJson = $fields['faculty'] === null ? null : json_encode($fields['faculty'], JSON_THROW_ON_ERROR);
+        $layoutJson = json_encode($fields['catalogue_layout'], JSON_THROW_ON_ERROR);
+        $stmt = $pdo->prepare(
+            'UPDATE course_versions SET
+                description = :description,
+                learning_objectives = :learning_objectives,
+                intended_audience = :intended_audience,
+                syllabus_summary = :syllabus_summary,
+                faq_json = :faq_json,
+                faculty_json = :faculty_json,
+                catalogue_layout_json = :catalogue_layout_json,
+                updated_at = :updated_at
+             WHERE version_id = :version_id AND locked_at IS NULL AND status = :draft_status',
+        );
+        $stmt->execute([
+            'description' => $fields['description'],
+            'learning_objectives' => $fields['learning_objectives'],
+            'intended_audience' => $fields['intended_audience'],
+            'syllabus_summary' => $fields['syllabus_summary'],
+            'faq_json' => $faqJson,
+            'faculty_json' => $facultyJson,
+            'catalogue_layout_json' => $layoutJson,
             'updated_at' => $now,
             'version_id' => $versionId,
             'draft_status' => CourseVersionStatus::DRAFT,
@@ -211,6 +259,16 @@ final class PdoCourseVersionRepository implements CourseVersionRepository
             $decoded = json_decode((string) $row['faq_json'], true);
             $faq = is_array($decoded) ? $decoded : null;
         }
+        $faculty = null;
+        if (($row['faculty_json'] ?? null) !== null) {
+            $decodedFaculty = json_decode((string) $row['faculty_json'], true);
+            $faculty = is_array($decodedFaculty) ? $decodedFaculty : null;
+        }
+        $catalogueLayout = null;
+        if (($row['catalogue_layout_json'] ?? null) !== null) {
+            $decodedLayout = json_decode((string) $row['catalogue_layout_json'], true);
+            $catalogueLayout = is_array($decodedLayout) ? $decodedLayout : null;
+        }
 
         return new CourseVersion(
             versionId: (int) $row['version_id'],
@@ -237,6 +295,8 @@ final class PdoCourseVersionRepository implements CourseVersionRepository
             createdAt: new DateTimeImmutable((string) $row['created_at'], $utc),
             updatedAt: new DateTimeImmutable((string) $row['updated_at'], $utc),
             clonedFromVersionId: $row['cloned_from_version_id'] === null ? null : (int) $row['cloned_from_version_id'],
+            faculty: $faculty,
+            catalogueLayout: $catalogueLayout,
         );
     }
 }

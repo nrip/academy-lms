@@ -11,9 +11,10 @@ use Academy\Domain\Exception\ValidationException;
  */
 final class RestrictedHtmlSanitiser
 {
-    public function sanitise(string $html): string
+    public function sanitise(string $html, bool $allowEmpty = false): string
     {
-        $stripped = strip_tags($html, '<p><br><strong><em><ul><ol><li><h2><h3><a>');
+        $withoutBlocks = preg_replace('#<(script|style)\b[^>]*>.*?</\1>#is', '', $html) ?? $html;
+        $stripped = strip_tags($withoutBlocks, '<p><br><strong><em><ul><ol><li><h2><h3><a>');
         $stripped = preg_replace_callback(
             '/<a\b([^>]*)>/i',
             static function (array $match): string {
@@ -28,6 +29,9 @@ final class RestrictedHtmlSanitiser
         $stripped = preg_replace('/<(p|br|strong|em|ul|ol|li|h2|h3)\b[^>]*>/i', '<$1>', $stripped) ?? $stripped;
 
         if (trim(strip_tags($stripped)) === '') {
+            if ($allowEmpty) {
+                return '';
+            }
             throw new ValidationException('Rich text body is required.');
         }
 

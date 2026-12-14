@@ -37,6 +37,8 @@ interface CourseVersionRepository
      *   currency: string,
      *   certificate_type: string,
      *   faq: ?array<string, mixed>,
+     *   faculty?: ?array<int, mixed>,
+     *   catalogue_layout?: ?array<string, mixed>,
      *   cloned_from_version_id?: ?int
      * } $fields
      */
@@ -62,6 +64,21 @@ interface CourseVersionRepository
      * } $fields
      */
     public function updateDraftOverview(int $versionId, array $fields): bool;
+
+    /**
+     * Updates catalogue-page fields on an unlocked Draft version only.
+     *
+     * @param array{
+     *   description: string,
+     *   learning_objectives: string,
+     *   intended_audience: string,
+     *   syllabus_summary: string,
+     *   faq: ?array<int, mixed>,
+     *   faculty: ?array<int, mixed>,
+     *   catalogue_layout: array<string, mixed>
+     * } $fields
+     */
+    public function updateDraftCataloguePage(int $versionId, array $fields): bool;
 
     /**
      * Marks a currently-unlocked version as locked. No-op guard against

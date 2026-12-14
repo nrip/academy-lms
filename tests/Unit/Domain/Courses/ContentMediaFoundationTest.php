@@ -39,6 +39,7 @@ final class ContentMediaFoundationTest extends TestCase
         self::assertStringContainsString('href="https://example.test/a"', $html);
         self::assertStringNotContainsString('onclick', $html);
         self::assertStringNotContainsString('script', $html);
+        self::assertStringNotContainsString('alert(1)', $html);
     }
 
     public function testPlayableSniffRejectsUnknownBytes(): void

@@ -73,6 +73,15 @@ final class CourseAdminHttpTest extends TestCase
             'certificate_type' => 'Certificate of Completion',
         ]);
         self::assertSame(303, $update->getStatusCode());
+
+        $catalogue = $this->request('GET', '/admin/courses/' . $courseId . '/versions/' . $versionId . '/catalogue', $boot);
+        self::assertSame(200, $catalogue->getStatusCode());
+        $catalogueHtml = (string) $catalogue->getBody();
+        self::assertStringContainsString('Catalogue page', $catalogueHtml);
+        self::assertStringContainsString('Page sections', $catalogueHtml);
+        self::assertStringContainsString('Title, image and fee', $catalogueHtml);
+        self::assertStringContainsString('trumbowyg.min.js', $catalogueHtml);
+        self::assertStringContainsString('Faculty', $catalogueHtml);
     }
 
     public function testLearnerFinanceReviewerForbiddenOnAdminCourses(): void
@@ -145,6 +154,15 @@ final class CourseAdminHttpTest extends TestCase
         self::assertStringContainsString('start from a copy', $editionBody);
         self::assertStringContainsString('/clone', $editionBody);
         self::assertStringNotContainsString('CourseVersion', $editionBody);
+
+        $lockedCatalogue = $this->request(
+            'POST',
+            '/admin/courses/' . $seeded['course_id'] . '/versions/' . $seeded['version_id'] . '/catalogue',
+            $boot,
+            $this->cataloguePostBody(),
+        );
+        self::assertSame(409, $lockedCatalogue->getStatusCode());
+        self::assertStringContainsString('immutable', (string) $lockedCatalogue->getBody());
 
         $show = $this->request('GET', '/admin/courses/' . $seeded['course_id'], $boot);
         self::assertSame(200, $show->getStatusCode());
@@ -232,9 +250,115 @@ final class CourseAdminHttpTest extends TestCase
         self::assertNotContains('reviewer.document.review', $keys);
     }
 
+    public function testCataloguePageSavesFacultyCustomSectionAndShowsOnPublicCourse(): void
+    {
+        $admin = DatabaseTestCase::courseAdminFixture();
+        $boot = DatabaseTestCase::bindSessionForUser($admin['user_id'], $admin['auth_version'], AuthStage::FULLY_AUTHENTICATED);
+        $suffix = bin2hex(random_bytes(3));
+        $slug = 'cat-page-' . $suffix;
+        $create = $this->request('POST', '/admin/courses', $boot, [
+            'course_code' => 'CAT-' . strtoupper($suffix),
+            'slug' => $slug,
+            'master_title' => 'Catalogue Page ' . $suffix,
+        ]);
+        self::assertSame(303, $create->getStatusCode());
+        preg_match('#^/admin/courses/(\d+)/versions/(\d+)$#', $create->getHeaderLine('Location'), $m);
+        $courseId = (int) $m[1];
+        $versionId = (int) $m[2];
+
+        $save = $this->request(
+            'POST',
+            '/admin/courses/' . $courseId . '/versions/' . $versionId . '/catalogue',
+            $boot,
+            $this->cataloguePostBody([
+                'description' => 'A clear overview of this programme.',
+                'learning_objectives' => 'Assess obesity with a structured approach.',
+                'intended_audience' => 'Doctors and nurses.',
+                'syllabus_summary' => 'Clinical assessment and follow-up.',
+                'faculty_name' => ['Dr Test Faculty'],
+                'faculty_credentials' => ['MD'],
+                'faculty_bio' => ['<p>Programme lead.</p>'],
+                'faq_question' => ['Is this accredited?'],
+                'faq_answer' => ['<p>Yes, CME points apply on completion.</p>'],
+                'blocks' => [
+                    ['id' => 'bhero', 'type' => 'hero'],
+                    ['id' => 'bobj', 'type' => 'objectives'],
+                    ['id' => 'bfac', 'type' => 'faculty'],
+                    ['id' => 'bfaq', 'type' => 'faq'],
+                    [
+                        'id' => 'bhtml',
+                        'type' => 'html',
+                        'heading' => 'Why this course',
+                        'body' => '<p>Built for busy clinicians.</p><script>alert(1)</script>',
+                    ],
+                    ['id' => 'bbatch', 'type' => 'batches'],
+                ],
+            ]),
+        );
+        self::assertSame(303, $save->getStatusCode());
+
+        $preview = $this->request('GET', '/admin/courses/' . $courseId . '/versions/' . $versionId . '/catalogue', $boot);
+        $previewHtml = (string) $preview->getBody();
+        self::assertSame(200, $preview->getStatusCode());
+        self::assertStringContainsString('Dr Test Faculty', $previewHtml);
+        self::assertStringContainsString('Why this course', $previewHtml);
+        self::assertStringContainsString('Built for busy clinicians.', $previewHtml);
+        self::assertStringNotContainsString('alert(1)', $previewHtml);
+
+        $pdo = DatabaseTestCase::pdo();
+        $now = gmdate('Y-m-d H:i:s.u');
+        $pdo->prepare(
+            'UPDATE course_versions
+             SET status = :status, published_at = :published, locked_at = :locked, locked_reason = :reason, updated_at = :updated
+             WHERE version_id = :id',
+        )->execute([
+            'status' => 'published',
+            'published' => $now,
+            'locked' => $now,
+            'reason' => 'published',
+            'updated' => $now,
+            'id' => $versionId,
+        ]);
+        $pdo->prepare(
+            'UPDATE courses SET current_published_version_id = :version_id, updated_at = :updated WHERE course_id = :course_id',
+        )->execute([
+            'version_id' => $versionId,
+            'updated' => $now,
+            'course_id' => $courseId,
+        ]);
+
+        $public = ApplicationFactory::handle(new ServerRequest([], [], 'http://localhost/courses/' . $slug, 'GET'));
+        $publicHtml = (string) $public->getBody();
+        self::assertSame(200, $public->getStatusCode());
+        self::assertStringContainsString('Dr Test Faculty', $publicHtml);
+        self::assertStringContainsString('Why this course', $publicHtml);
+        self::assertStringContainsString('Is this accredited?', $publicHtml);
+        self::assertStringNotContainsString('alert(1)', $publicHtml);
+        self::assertStringNotContainsString('A clear overview of this programme.', $publicHtml);
+
+        $listing = ApplicationFactory::handle(new ServerRequest([], [], 'http://localhost/courses', 'GET'));
+        self::assertStringContainsString('Dr Test Faculty', (string) $listing->getBody());
+    }
+
+    public function testFinanceCannotOpenCatalogueEditor(): void
+    {
+        $admin = DatabaseTestCase::courseAdminFixture();
+        $bootAdmin = DatabaseTestCase::bindSessionForUser($admin['user_id'], $admin['auth_version'], AuthStage::FULLY_AUTHENTICATED);
+        $create = $this->request('POST', '/admin/courses', $bootAdmin, [
+            'course_code' => 'FIN-CAT-' . strtoupper(bin2hex(random_bytes(2))),
+            'slug' => 'fin-cat-' . bin2hex(random_bytes(3)),
+            'master_title' => 'Finance blocked catalogue',
+        ]);
+        preg_match('#^/admin/courses/(\d+)/versions/(\d+)$#', $create->getHeaderLine('Location'), $m);
+        $finance = DatabaseTestCase::financeFixture();
+        $bootFinance = DatabaseTestCase::bindSessionForUser($finance['user_id'], $finance['auth_version'], AuthStage::FULLY_AUTHENTICATED);
+        $response = $this->request('GET', '/admin/courses/' . $m[1] . '/versions/' . $m[2] . '/catalogue', $bootFinance);
+        self::assertSame(403, $response->getStatusCode());
+    }
+
     /**
      * @param array{session: string, csrf: string} $boot
-     * @param array<string, string> $body
+     * @param array<string, mixed> $body
      */
     private function request(string $method, string $path, array $boot, array $body = [], ?string $coverBytes = null): ResponseInterface
     {
@@ -256,5 +380,38 @@ final class CourseAdminHttpTest extends TestCase
         }
 
         return ApplicationFactory::handle($request);
+    }
+
+    /**
+     * @param array<string, mixed> $overrides
+     * @return array<string, mixed>
+     */
+    private function cataloguePostBody(array $overrides = []): array
+    {
+        $blocks = $overrides['blocks'] ?? [
+            ['id' => 'b1', 'type' => 'hero'],
+            ['id' => 'b2', 'type' => 'overview'],
+            ['id' => 'b3', 'type' => 'objectives'],
+            ['id' => 'b4', 'type' => 'audience'],
+            ['id' => 'b5', 'type' => 'syllabus'],
+            ['id' => 'b6', 'type' => 'faculty'],
+            ['id' => 'b7', 'type' => 'eligibility'],
+            ['id' => 'b8', 'type' => 'documents'],
+            ['id' => 'b9', 'type' => 'faq'],
+            ['id' => 'b10', 'type' => 'batches'],
+        ];
+
+        return [
+            'description' => $overrides['description'] ?? 'Overview copy for the catalogue page.',
+            'learning_objectives' => $overrides['learning_objectives'] ?? 'Learning objectives for the catalogue page.',
+            'intended_audience' => $overrides['intended_audience'] ?? 'Clinicians.',
+            'syllabus_summary' => $overrides['syllabus_summary'] ?? 'Syllabus summary.',
+            'faculty_name' => $overrides['faculty_name'] ?? [''],
+            'faculty_credentials' => $overrides['faculty_credentials'] ?? [''],
+            'faculty_bio' => $overrides['faculty_bio'] ?? [''],
+            'faq_question' => $overrides['faq_question'] ?? [''],
+            'faq_answer' => $overrides['faq_answer'] ?? [''],
+            'blocks' => $blocks,
+        ];
     }
 }

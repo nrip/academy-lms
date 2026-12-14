@@ -61,6 +61,7 @@ ob_start();
         <div>
             <ol class="acad-next-list">
                 <li><strong><?= $e->html('Details and fee') ?></strong> <?= $e->html('What the course is and what it costs.') ?></li>
+                <li><strong><?= $e->html('Catalogue page') ?></strong> <?= $e->html('Design the public course page, starting from the default layout.') ?></li>
                 <li><strong><?= $e->html('Chapters and lessons') ?></strong> <?= $e->html('Build the learning content.') ?></li>
                 <li><strong><?= $e->html('Eligibility') ?></strong> <?= $e->html('Who may apply and which documents are needed.') ?></li>
                 <li><strong><?= $e->html('Review and publish') ?></strong> <?= $e->html('Check the list, then publish. Publishing locks the edition.') ?></li>

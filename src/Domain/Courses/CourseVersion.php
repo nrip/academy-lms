@@ -10,6 +10,8 @@ final class CourseVersion
 {
     /**
      * @param array<string, mixed>|null $faq
+     * @param array<int, mixed>|null $faculty
+     * @param array<string, mixed>|null $catalogueLayout
      */
     public function __construct(
         public readonly int $versionId,
@@ -36,7 +38,22 @@ final class CourseVersion
         public readonly DateTimeImmutable $createdAt,
         public readonly DateTimeImmutable $updatedAt,
         public readonly ?int $clonedFromVersionId = null,
+        public readonly ?array $faculty = null,
+        public readonly ?array $catalogueLayout = null,
     ) {
+    }
+
+    /**
+     * @return list<array{name: string, credentials: string, bio: string}>
+     */
+    public function facultyMembers(): array
+    {
+        return FacultyRoster::fromStored($this->faculty);
+    }
+
+    public function cataloguePage(): CatalogueLayout
+    {
+        return CatalogueLayout::fromStored($this->catalogueLayout);
     }
 
     public function isLocked(): bool

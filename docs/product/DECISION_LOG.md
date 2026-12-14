@@ -139,6 +139,12 @@ Recorded at Phase 0 install time on `foundation/repository-scaffold`. Constraint
 | PX-NOTES-1 | 2026-09-18 | Learner **bookmarks** and **private lesson notes** are learner-owned, enrolment-scoped rows. They never affect completion, release, certificates, or Q&A. Notes are plain text only (no annotations/highlights/collaboration). Finance and Credential Reviewer must not read note bodies. Audit may record create/update/delete without storing note body. Permissions: `learning.bookmark.manage_own`, `learning.note.manage_own`. | **Approved — Product Owner (Nrip Nihalani), 2026-09-18** | Wave F. |
 | PX-GOALS-1 | 2026-09-18 | Learner **goals** are optional, enrolment-scoped, learner-owned planning aids (e.g. target completion date + short label). They do not unlock content, alter `content_progress`, or affect certificates. Permission: `learning.goal.manage_own`. No gamification, streaks, or social sharing. | **Approved — Product Owner (Nrip Nihalani), 2026-09-18** | Wave F. |
 
+## Catalogue page authoring (Dec 2026)
+
+| ID | Date | Decision | Status | Notes |
+| --- | --- | --- | --- | --- |
+| CAT-PAGE-1 | 2026-12-14 | Each **CourseVersion** has a catalogue page layout that **starts from the default G-02 sections** (hero, overview, objectives, audience, syllabus, faculty, eligibility, documents, FAQ, batches). Course Admins may **add, remove and reorder** those sections and add **custom rich-text sections**. Markup is the existing RestrictedHtmlSanitiser allow-list (not raw HTML, not a third-party page-builder library). Layout JSON and faculty JSON live on the edition, clone with Version N+1, and are immutable when the edition is locked. Faculty names also appear on catalogue cards. Payment/refund policy fields are **not** added in this slice. | **Approved — Product Owner (Nrip Nihalani), 2026-12-14** | Satisfies “design the catalogue page per edition starting with the default.” No new permission. Public Apply still uses existing batch availability rules. |
+
 ## Time-released chapters and multi-channel notices (Dec 2026)
 
 | ID | Date | Decision | Status | Notes |

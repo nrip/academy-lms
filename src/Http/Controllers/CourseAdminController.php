@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Academy\Http\Controllers;
 
 use Academy\Application\Courses\AssignCourseAdminScopeService;
+use Academy\Application\Courses\CatalogueAuthoringQueryService;
 use Academy\Application\Courses\CourseAdminQueryService;
 use Academy\Application\Courses\CourseCoverService;
 use Academy\Application\Courses\CourseOperationsQueryService;
 use Academy\Application\Courses\CreateCourseService;
+use Academy\Application\Courses\UpdateDraftCataloguePageService;
 use Academy\Application\Courses\UpdateDraftCourseVersionService;
 use Academy\Application\RBAC\AuthorizationService;
 use Academy\Domain\Courses\BatchRepository;
@@ -36,6 +38,8 @@ final class CourseAdminController
         private readonly CourseAdminQueryService $query,
         private readonly CreateCourseService $createCourse,
         private readonly UpdateDraftCourseVersionService $updateDraft,
+        private readonly UpdateDraftCataloguePageService $updateCatalogue,
+        private readonly CatalogueAuthoringQueryService $catalogueAuthoring,
         private readonly AssignCourseAdminScopeService $assignScope,
         private readonly BatchRepository $batches,
         private readonly CourseCoverService $covers,
@@ -292,6 +296,71 @@ final class CourseAdminController
         );
     }
 
+    /**
+     * @param array<string, string> $args
+     */
+    public function showCatalogue(ServerRequestInterface $request, array $args): ResponseInterface
+    {
+        $courseId = (int) ($args['courseId'] ?? 0);
+        $versionId = (int) ($args['versionId'] ?? 0);
+        $preview = $this->catalogueAuthoring->preview($this->auth($request), $courseId, $versionId);
+
+        $html = $this->renderer->render('pages/admin/courses/catalogue', [
+            'title' => 'Catalogue page — ' . $preview['version']->title,
+            'csrf' => $this->csrf($request),
+            'course' => $preview['course'],
+            'version' => $preview['version'],
+            'eligibilityRules' => $preview['eligibilityRules'],
+            'documentRequirements' => $preview['documentRequirements'],
+            'batches' => $preview['batches'],
+            'outline' => $this->operations->outlineCounts($this->auth($request), $courseId, $versionId),
+            'readiness' => $this->operations->publishReadiness($this->auth($request), $courseId, $versionId),
+            'error' => null,
+            'flash' => $this->flash($request),
+            'posted' => null,
+        ]);
+
+        return new HtmlResponse($html);
+    }
+
+    /**
+     * @param array<string, string> $args
+     */
+    public function updateCatalogue(ServerRequestInterface $request, array $args): ResponseInterface
+    {
+        $courseId = (int) ($args['courseId'] ?? 0);
+        $versionId = (int) ($args['versionId'] ?? 0);
+        $body = $request->getParsedBody();
+        $body = is_array($body) ? $body : [];
+
+        try {
+            $this->updateCatalogue->update($this->auth($request), $courseId, $versionId, $body);
+        } catch (ValidationException | ConflictException $exception) {
+            $preview = $this->catalogueAuthoring->preview($this->auth($request), $courseId, $versionId);
+            $html = $this->renderer->render('pages/admin/courses/catalogue', [
+                'title' => 'Catalogue page — ' . $preview['version']->title,
+                'csrf' => $this->csrf($request),
+                'course' => $preview['course'],
+                'version' => $preview['version'],
+                'eligibilityRules' => $preview['eligibilityRules'],
+                'documentRequirements' => $preview['documentRequirements'],
+                'batches' => $preview['batches'],
+                'outline' => $this->operations->outlineCounts($this->auth($request), $courseId, $versionId),
+                'readiness' => $this->operations->publishReadiness($this->auth($request), $courseId, $versionId),
+                'error' => $exception->getMessage(),
+                'flash' => null,
+                'posted' => $body,
+            ]);
+
+            return new HtmlResponse($html, $exception instanceof ConflictException ? 409 : 422);
+        }
+
+        return new RedirectResponse(
+            '/admin/courses/' . $courseId . '/versions/' . $versionId . '/catalogue?catalogue_saved=1',
+            303,
+        );
+    }
+
     public function scopeForm(ServerRequestInterface $request): ResponseInterface
     {
         $html = $this->renderer->render('pages/admin/courses/scope_assign', [
@@ -379,6 +448,9 @@ final class CourseAdminController
         }
         if (isset($params['saved'])) {
             return 'Draft version saved.';
+        }
+        if (isset($params['catalogue_saved'])) {
+            return 'Catalogue page saved. The public course page uses this layout after you publish.';
         }
         if (isset($params['assigned'])) {
             return 'Course Admin scope assigned.';

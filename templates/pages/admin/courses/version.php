@@ -52,9 +52,10 @@ $readinessDone = static function (string $key) use ($readiness): bool {
 };
 $stepDone = [
     1 => $readinessDone('info') && $readinessDone('fee'),
-    2 => $readinessDone('chapters') && $readinessDone('lessons'),
-    3 => $readinessDone('eligibility'),
-    4 => $readiness->items !== [] && $readiness->requiredComplete(),
+    2 => $readinessDone('info'),
+    3 => $readinessDone('chapters') && $readinessDone('lessons'),
+    4 => $readinessDone('eligibility'),
+    5 => $readiness->items !== [] && $readiness->requiredComplete(),
 ];
 $nextItem = null;
 foreach ($readiness->items as $item) {
@@ -201,23 +202,18 @@ ob_start();
                         <label class="form-label" for="title"><?= $e->html('Title') ?></label>
                         <input class="form-control" id="title" name="title" required value="<?= $e->attr($val('title', '')) ?>">
                     </div>
+                    <input type="hidden" name="description" value="<?= $e->attr($val('description', '')) ?>">
+                    <input type="hidden" name="learning_objectives" value="<?= $e->attr($val('learning_objectives', '')) ?>">
+                    <input type="hidden" name="intended_audience" value="<?= $e->attr($val('intended_audience', '')) ?>">
+                    <input type="hidden" name="syllabus_summary" value="<?= $e->attr($val('syllabus_summary', '')) ?>">
                     <div class="col-12">
-                        <label class="form-label" for="description"><?= $e->html('Description') ?></label>
-                        <textarea class="form-control" id="description" name="description" rows="4" required><?= $e->html($val('description', '')) ?></textarea>
-                        <div class="form-text"><?= $e->html('Two or three sentences on what the course covers.') ?></div>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label" for="learning_objectives"><?= $e->html('What learners will achieve') ?></label>
-                        <textarea class="form-control" id="learning_objectives" name="learning_objectives" rows="3" required><?= $e->html($val('learning_objectives', '')) ?></textarea>
-                        <div class="form-text"><?= $e->html('Learning objectives. One per line works well.') ?></div>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label" for="intended_audience"><?= $e->html('Who it is for') ?></label>
-                        <textarea class="form-control" id="intended_audience" name="intended_audience" rows="3" required><?= $e->html($val('intended_audience', '')) ?></textarea>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label" for="syllabus_summary"><?= $e->html('Syllabus summary') ?></label>
-                        <textarea class="form-control" id="syllabus_summary" name="syllabus_summary" rows="3" required><?= $e->html($val('syllabus_summary', '')) ?></textarea>
+                        <div class="acad-next-step">
+                            <div>
+                                <div class="acad-next-step__label"><?= $e->html('Public course page') ?></div>
+                                <div class="small text-muted"><?= $e->html('Overview, faculty, FAQs and section order are edited on the catalogue page. It starts from the default layout.') ?></div>
+                            </div>
+                            <a class="btn btn-outline-primary" href="<?= $e->attr($versionBase) ?>/catalogue"><?= $e->html('Edit catalogue page') ?></a>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -282,7 +278,7 @@ ob_start();
                 <span class="text-muted small d-none d-sm-inline"><?= $e->html('Saving keeps this edition a draft.') ?></span>
                 <span class="d-flex gap-2 ms-auto">
                     <button class="btn btn-primary" type="submit"><?= $e->html('Save draft') ?></button>
-                    <a class="btn btn-outline-primary" href="<?= $e->attr($versionBase) ?>/curriculum"><?= $e->html('Next: Chapters & lessons') ?></a>
+                    <a class="btn btn-outline-primary" href="<?= $e->attr($versionBase) ?>/catalogue"><?= $e->html('Next: Catalogue page') ?></a>
                 </span>
             </div>
         </form>

@@ -106,6 +106,8 @@ final class CoursesAuditPayload implements AuditPayload
             'note_count',
             'min_capacity',
             'max_capacity',
+            'block_count',
+            'faculty_count',
         ];
     }
 

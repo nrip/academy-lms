@@ -70,7 +70,7 @@ ob_start();
         </p>
     </header>
     <?php
-    $currentStep = 2;
+    $currentStep = 3;
     require dirname(__DIR__, 3) . '/partials/author_steps.php';
     ?>
 

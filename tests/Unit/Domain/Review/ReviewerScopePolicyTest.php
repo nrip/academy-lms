@@ -223,6 +223,11 @@ final class FakeCourseVersionRepository implements CourseVersionRepository
         return false;
     }
 
+    public function updateDraftCataloguePage(int $versionId, array $fields): bool
+    {
+        return false;
+    }
+
     public function lock(int $versionId, string $lockedReason, DateTimeImmutable $lockedAt): void
     {
     }

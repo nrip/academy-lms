@@ -115,7 +115,7 @@
     },
 
     bootRichText() {
-      document.querySelectorAll('[data-acad-lesson-form]').forEach((form) => this.syncRichText(form));
+      document.querySelectorAll('[data-acad-lesson-form], [data-acad-catalogue-builder]').forEach((form) => this.syncRichText(form));
       document.querySelectorAll('.collapse').forEach((panel) => {
         panel.addEventListener('shown.bs.collapse', () => {
           this.syncRichText(panel);
@@ -150,7 +150,9 @@
           return;
         }
         const panel = textarea.closest('[data-acad-lesson-panel]');
-        const visible = panel !== null && !panel.hidden && textarea.getClientRects().length > 0;
+        const visible = panel === null
+          ? !textarea.hidden && textarea.getClientRects().length > 0
+          : !panel.hidden && textarea.getClientRects().length > 0;
         const $field = $(textarea);
         if (visible) {
           textarea.disabled = false;

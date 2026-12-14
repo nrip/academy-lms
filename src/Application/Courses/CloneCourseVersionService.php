@@ -71,6 +71,8 @@ final class CloneCourseVersionService
                 'currency' => $source->currency,
                 'certificate_type' => $source->certificateType,
                 'faq' => $source->faq,
+                'faculty' => $source->faculty,
+                'catalogue_layout' => $source->catalogueLayout,
                 'cloned_from_version_id' => $source->versionId,
             ]);
 

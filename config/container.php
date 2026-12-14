@@ -19,6 +19,7 @@ use Academy\Application\Branding\AcademyBranding;
 use Academy\Application\Certificates\CertificateIssuanceService;
 use Academy\Application\Certificates\CertificateQueryService;
 use Academy\Application\Courses\AssignCourseAdminScopeService;
+use Academy\Application\Courses\CatalogueAuthoringQueryService;
 use Academy\Application\Courses\CatalogueService;
 use Academy\Application\Courses\CloneCourseVersionService;
 use Academy\Application\Courses\ConfigureCourseAdmissionService;
@@ -32,6 +33,7 @@ use Academy\Application\Courses\CreateCourseService;
 use Academy\Application\Courses\CurriculumQueryService;
 use Academy\Application\Courses\ModuleCommandService;
 use Academy\Application\Courses\PublishCourseVersionService;
+use Academy\Application\Courses\UpdateDraftCataloguePageService;
 use Academy\Application\Courses\UpdateDraftCourseVersionService;
 use Academy\Application\Credentials\DocumentDownloadService;
 use Academy\Application\Credentials\DocumentScanWorker;
@@ -608,6 +610,20 @@ return static function (): ContainerInterface {
             $c->get(CourseVersionRepository::class),
             $c->get(ConnectionFactory::class),
             $c->get(AuditService::class),
+        ),
+        UpdateDraftCataloguePageService::class => static fn (ContainerInterface $c): UpdateDraftCataloguePageService => new UpdateDraftCataloguePageService(
+            $c->get(CourseAdminAccessGuard::class),
+            $c->get(CourseVersionRepository::class),
+            $c->get(ConnectionFactory::class),
+            $c->get(AuditService::class),
+        ),
+        CatalogueAuthoringQueryService::class => static fn (ContainerInterface $c): CatalogueAuthoringQueryService => new CatalogueAuthoringQueryService(
+            $c->get(CourseAdminAccessGuard::class),
+            $c->get(CourseRepository::class),
+            $c->get(EligibilityRuleRepository::class),
+            $c->get(CourseDocumentRequirementRepository::class),
+            $c->get(BatchRepository::class),
+            $c->get(BatchAvailabilityEvaluator::class),
         ),
         CourseAdminQueryService::class => static fn (ContainerInterface $c): CourseAdminQueryService => new CourseAdminQueryService(
             $c->get(CourseAdminAccessGuard::class),
@@ -2358,6 +2374,14 @@ return static function (): ContainerInterface {
                 'course.version.edit',
             );
             $courseAdminAccess->requirePermission(
+                $router->get('/admin/courses/{courseId}/versions/{versionId}/catalogue', [CourseAdminController::class, 'showCatalogue']),
+                'course.view_assigned',
+            );
+            $courseAdminAccess->requirePermission(
+                $router->post('/admin/courses/{courseId}/versions/{versionId}/catalogue', [CourseAdminController::class, 'updateCatalogue']),
+                'course.version.edit',
+            );
+            $courseAdminAccess->requirePermission(
                 $router->post('/admin/courses/{courseId}/versions/{versionId}/publish', [CourseVersionLifecycleController::class, 'publish']),
                 'course.version.publish',
             );
@@ -2892,6 +2916,8 @@ return static function (): ContainerInterface {
             $c->get(CourseAdminQueryService::class),
             $c->get(CreateCourseService::class),
             $c->get(UpdateDraftCourseVersionService::class),
+            $c->get(UpdateDraftCataloguePageService::class),
+            $c->get(CatalogueAuthoringQueryService::class),
             $c->get(AssignCourseAdminScopeService::class),
             $c->get(BatchRepository::class),
             $c->get(CourseCoverService::class),

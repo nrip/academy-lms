@@ -181,7 +181,7 @@ final class CourseOperationsQueryService
                 'label' => 'Course information complete',
                 'done' => $infoComplete,
                 'required' => true,
-                'href' => $base,
+                'href' => $base . '/catalogue',
                 'help' => 'Title, description, objectives, and audience.',
             ],
             [

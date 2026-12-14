@@ -1445,3 +1445,38 @@ a.acad-author-steps__item:hover {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   }
 }
+
+.acad-block-list__item {
+  border: 1px solid var(--acad-line);
+  border-radius: var(--bs-border-radius);
+  padding: 0.75rem;
+  margin-bottom: 0.5rem;
+  background: var(--acad-surface);
+}
+
+.acad-catalogue-preview {
+  border: 1px dashed var(--acad-line);
+  border-radius: var(--bs-border-radius-lg);
+  padding: var(--acad-sp-4);
+  background: var(--acad-canvas, #f7f8f8);
+}
+
+.acad-catalogue-preview__label {
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--acad-muted);
+  margin-bottom: 1rem;
+}
+
+.acad-catalogue-copy :last-child {
+  margin-bottom: 0;
+}
+
+.acad-course-detail--preview {
+  pointer-events: none;
+}
+
+.acad-faculty-list li:last-child {
+  margin-bottom: 0 !important;
+}
