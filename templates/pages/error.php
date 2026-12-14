@@ -8,6 +8,9 @@ declare(strict_types=1);
 /** @var string $requestId */
 /** @var int $status */
 /** @var string|null $debugDetail */
+/** @var bool $showLogin */
+
+$showLogin = $showLogin ?? false;
 
 ob_start();
 ?>
@@ -15,6 +18,11 @@ ob_start();
     <p class="acad-eyebrow mb-2"><?= $e->html((string) $status) ?></p>
     <h1 class="h3 mb-3"><?= $e->html($title) ?></h1>
     <p><?= $e->html($message) ?></p>
+    <?php if ($showLogin): ?>
+        <p class="mb-3">
+            <a class="btn btn-primary" href="/login"><?= $e->html('Sign in again') ?></a>
+        </p>
+    <?php endif; ?>
     <?php if ($requestId !== ''): ?>
         <p class="small text-secondary mb-0">Request ID: <?= $e->html($requestId) ?></p>
     <?php endif; ?>

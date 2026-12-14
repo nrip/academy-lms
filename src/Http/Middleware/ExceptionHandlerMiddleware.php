@@ -21,6 +21,7 @@ use Academy\Http\Security\SessionCookieSettings;
 use Academy\Infrastructure\View\PhpRenderer;
 use Laminas\Diactoros\Response\HtmlResponse;
 use Laminas\Diactoros\Response\JsonResponse;
+use Laminas\Diactoros\Response\RedirectResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
@@ -104,6 +105,21 @@ final class ExceptionHandlerMiddleware implements MiddlewareInterface
 
         $wantsJson = $this->wantsJson($request);
 
+        // Browser HTML navigations must not see raw JSON when a session expires on /admin/*.
+        if (
+            !$wantsJson
+            && $exception instanceof AuthenticationException
+            && strtoupper($request->getMethod()) === 'GET'
+        ) {
+            $login = '/login';
+            $returnTo = $this->browserReturnTo($request->getUri()->getPath());
+            if ($returnTo !== null) {
+                $login .= '?return_to=' . rawurlencode($returnTo);
+            }
+
+            return new RedirectResponse($login, 303);
+        }
+
         if ($wantsJson) {
             $payload = [
                 'error' => [
@@ -125,10 +141,11 @@ final class ExceptionHandlerMiddleware implements MiddlewareInterface
         }
 
         $html = $this->renderer->render('pages/error', [
-            'title' => 'Error',
+            'title' => $status === 401 ? 'Sign in required' : 'Error',
             'message' => $message,
             'requestId' => $requestId,
             'status' => $status,
+            'showLogin' => $status === 401,
             'debugDetail' => $this->debug ? $exception->getMessage() : null,
         ]);
 
@@ -180,9 +197,43 @@ final class ExceptionHandlerMiddleware implements MiddlewareInterface
         $accept = $request->getHeaderLine('Accept');
         $path = $request->getUri()->getPath();
 
+        // Do not treat HTML Course Admin screens as JSON APIs. /admin/* pages are
+        // browser UI; JSON is only for explicit Accept, /api/, or /health.
         return str_contains($accept, 'application/json')
             || str_starts_with($path, '/health')
-            || str_starts_with($path, '/api/')
-            || str_starts_with($path, '/admin/');
+            || str_starts_with($path, '/api/');
+    }
+
+    /**
+     * Map deep paths onto the post-login return_to allow-list (exact paths only).
+     */
+    private function browserReturnTo(string $path): ?string
+    {
+        if ($path === '/admin/courses' || str_starts_with($path, '/admin/courses/')) {
+            return '/admin/courses';
+        }
+        if ($path === '/admin/notifications' || str_starts_with($path, '/admin/notifications/')) {
+            return '/admin/notifications';
+        }
+        if ($path === '/faculty' || str_starts_with($path, '/faculty/')) {
+            return '/faculty';
+        }
+        if ($path === '/reviewer/applications' || str_starts_with($path, '/reviewer/')) {
+            return '/reviewer/applications';
+        }
+        if ($path === '/finance/reconciliation' || str_starts_with($path, '/finance/reconciliation')) {
+            return '/finance/reconciliation';
+        }
+        if ($path === '/finance/payments' || str_starts_with($path, '/finance/payments')) {
+            return '/finance/payments';
+        }
+        if ($path === '/dashboard' || str_starts_with($path, '/dashboard/')) {
+            return '/dashboard';
+        }
+        if ($path === '/profile' || str_starts_with($path, '/profile/')) {
+            return '/profile';
+        }
+
+        return null;
     }
 }
