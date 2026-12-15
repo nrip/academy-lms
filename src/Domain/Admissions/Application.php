@@ -38,4 +38,9 @@ final class Application
     {
         return $this->status === ApplicationStatus::RESUBMISSION_REQUESTED;
     }
+
+    public function freesBatchSlotForReapply(): bool
+    {
+        return ApplicationStatus::freesBatchSlotForReapply($this->status);
+    }
 }

@@ -6,6 +6,7 @@ namespace Academy\Application\Admissions;
 
 use Academy\Application\RBAC\AuthorizationService;
 use Academy\Domain\Admissions\ApplicationRepository;
+use Academy\Domain\Admissions\ApplicationStatus;
 use Academy\Domain\Admissions\ApplicationSubmissionPreconditions;
 use Academy\Domain\Courses\CourseDocumentRequirementRepository;
 use Academy\Domain\Credentials\DocumentSubmissionRepository;
@@ -87,6 +88,17 @@ final class ApplicationWorkspaceService
 
         $declarationAccepted = $application->declarationAcceptedVersion === $this->declarationVersion;
 
+        $canReapply = false;
+        $continueApplicationId = null;
+        if (ApplicationStatus::freesBatchSlotForReapply($application->status)) {
+            $active = $this->applications->findByUserAndBatch($userId, $application->batchId);
+            if ($active === null) {
+                $canReapply = true;
+            } elseif ($active->isDraft()) {
+                $continueApplicationId = $active->applicationId;
+            }
+        }
+
         return new ApplicationWorkspaceView(
             application: $application,
             requirements: $requirements,
@@ -95,6 +107,8 @@ final class ApplicationWorkspaceService
             blockers: $blockers,
             requiredDeclarationVersion: $this->declarationVersion,
             declarationAccepted: $declarationAccepted,
+            canReapply: $canReapply,
+            continueApplicationId: $continueApplicationId,
         );
     }
 

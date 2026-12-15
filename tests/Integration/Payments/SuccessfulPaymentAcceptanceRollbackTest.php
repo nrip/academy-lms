@@ -378,6 +378,11 @@ final class SuccessfulPaymentAcceptanceRollbackTest extends TestCase
                     return $this->inner->findByUserAndBatch($userId, $batchId);
                 }
 
+                public function findLatestReapplySource(int $userId, int $batchId): ?\Academy\Domain\Admissions\Application
+                {
+                    return $this->inner->findLatestReapplySource($userId, $batchId);
+                }
+
                 public function insertDraft(
                     int $userId,
                     int $courseVersionId,

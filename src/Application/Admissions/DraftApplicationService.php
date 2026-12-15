@@ -8,6 +8,7 @@ use Academy\Application\Audit\AuditService;
 use Academy\Application\RBAC\AuthorizationService;
 use Academy\Domain\Admissions\Application;
 use Academy\Domain\Admissions\ApplicationRepository;
+use Academy\Domain\Admissions\ApplicationStatus;
 use Academy\Domain\Audit\AdmissionsAuditPayload;
 use Academy\Domain\Courses\BatchAvailabilityEvaluator;
 use Academy\Domain\Courses\BatchRepository;
@@ -72,55 +73,70 @@ final class DraftApplicationService
             throw new DomainRuleException($availabilityResult->label());
         }
 
-        return $this->transactions->run(function () use ($userId, $version, $batch, $course): Application {
-            $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+        $prior = $this->applications->findLatestReapplySource($userId, $batchId);
 
-            try {
+        try {
+            return $this->transactions->run(function () use ($userId, $version, $batch, $course, $prior): Application {
+                $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+
+                // Re-check inside the transaction in case another request created a draft.
+                $existing = $this->applications->findByUserAndBatch($userId, $batch->batchId);
+                if ($existing !== null) {
+                    return $this->resolveExisting($existing);
+                }
+
                 $application = $this->applications->insertDraft(
                     $userId,
                     $version->versionId,
                     $batch->batchId,
                     $now,
                 );
-            } catch (PDOException $exception) {
-                if (!$this->isDuplicateKey($exception)) {
-                    throw $exception;
+
+                if ($version->lockedAt === null) {
+                    $this->versions->lock($version->versionId, 'application_referenced', $now);
                 }
 
-                $raced = $this->applications->findByUserAndBatch($userId, $batch->batchId);
-                if ($raced === null) {
-                    throw $exception;
+                $next = [
+                    'user_id' => $userId,
+                    'application_id' => $application->applicationId,
+                    'course_id' => $course->courseId,
+                    'course_version_id' => $version->versionId,
+                    'batch_id' => $batch->batchId,
+                    'status' => $application->status,
+                    'result' => 'ok',
+                ];
+                if ($prior !== null) {
+                    $next['prior_application_id'] = $prior->applicationId;
                 }
 
-                return $this->resolveExisting($raced);
+                $this->audit->record(
+                    new AdmissionsAuditPayload(
+                        action: 'application.draft_created',
+                        entityType: 'application',
+                        entityId: (string) $application->applicationId,
+                        next: $next,
+                        reason: $prior !== null ? 'reapply_after_terminal' : null,
+                    ),
+                    actorType: 'user',
+                    actorUserId: $userId,
+                    source: 'admissions',
+                );
+
+                return $application;
+            });
+        } catch (PDOException $exception) {
+            // After rollback, a fresh read sees the winner (REPEATABLE READ cannot).
+            if (!$this->isDuplicateKey($exception)) {
+                throw $exception;
             }
 
-            if ($version->lockedAt === null) {
-                $this->versions->lock($version->versionId, 'application_referenced', $now);
+            $raced = $this->applications->findByUserAndBatch($userId, $batch->batchId);
+            if ($raced === null) {
+                throw $exception;
             }
 
-            $this->audit->record(
-                new AdmissionsAuditPayload(
-                    action: 'application.draft_created',
-                    entityType: 'application',
-                    entityId: (string) $application->applicationId,
-                    next: [
-                        'user_id' => $userId,
-                        'application_id' => $application->applicationId,
-                        'course_id' => $course->courseId,
-                        'course_version_id' => $version->versionId,
-                        'batch_id' => $batch->batchId,
-                        'status' => $application->status,
-                        'result' => 'ok',
-                    ],
-                ),
-                actorType: 'user',
-                actorUserId: $userId,
-                source: 'admissions',
-            );
-
-            return $application;
-        });
+            return $this->resolveExisting($raced);
+        }
     }
 
     public function getOwn(AuthContext $auth, int $applicationId): Application
@@ -142,7 +158,11 @@ final class DraftApplicationService
             return $existing;
         }
 
-        throw new ConflictException('An application already exists for this batch.');
+        if ($existing->status === ApplicationStatus::ADMITTED) {
+            throw new ConflictException('You are already admitted to this batch.');
+        }
+
+        throw new ConflictException('An application is already in progress for this batch.');
     }
 
     private function requireUserId(AuthContext $auth): int
@@ -157,8 +177,13 @@ final class DraftApplicationService
     private function isDuplicateKey(PDOException $exception): bool
     {
         $sqlState = $exception->errorInfo[0] ?? null;
-        $driverCode = $exception->errorInfo[1] ?? null;
+        $driverCode = (int) ($exception->errorInfo[1] ?? 0);
+        if ($sqlState === '23000' || $driverCode === 1062) {
+            return true;
+        }
 
-        return $sqlState === '23000' || $driverCode === 1062;
+        // Some PDO builds surface the unique violation only in the message.
+        return str_contains($exception->getMessage(), '1062')
+            || str_contains($exception->getMessage(), 'Duplicate entry');
     }
 }

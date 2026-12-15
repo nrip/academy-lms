@@ -44,4 +44,17 @@ final class ApplicationStatus
             throw new \InvalidArgumentException('Invalid application status.');
         }
     }
+
+    /**
+     * Terminal non-admit outcomes that free the user+batch slot for a new Application
+     * (Decision Log APP-REAPPLY-1). Admitted and all in-flight statuses do not.
+     */
+    public static function freesBatchSlotForReapply(string $status): bool
+    {
+        return in_array($status, [
+            self::REJECTED,
+            self::WITHDRAWN,
+            self::EXPIRED,
+        ], true);
+    }
 }

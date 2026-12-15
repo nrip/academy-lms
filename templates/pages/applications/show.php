@@ -93,6 +93,22 @@ ob_start();
         </div>
     <?php endif; ?>
 
+    <?php if ($view->canReapply): ?>
+        <div class="alert alert-info" role="status">
+            <p class="mb-2"><?= $e->html('You can start a new application for this batch. Your previous application stays on record.') ?></p>
+            <form method="post" action="/applications" class="d-inline">
+                <input type="hidden" name="_csrf" value="<?= $e->attr($csrf) ?>">
+                <input type="hidden" name="batch_id" value="<?= $e->attr((string) $application->batchId) ?>">
+                <button type="submit" class="btn btn-primary"><?= $e->html('Apply again') ?></button>
+            </form>
+        </div>
+    <?php elseif ($view->continueApplicationId !== null): ?>
+        <div class="alert alert-info" role="status">
+            <?= $e->html('You already started a new application for this batch.') ?>
+            <a class="alert-link" href="/applications/<?= $e->attr((string) $view->continueApplicationId) ?>"><?= $e->html('Continue application') ?></a>
+        </div>
+    <?php endif; ?>
+
     <?php if ($application->isDraft()): ?>
         <?php if ($blockerItems !== []): ?>
             <section class="acad-next-step mb-4" aria-labelledby="application-checklist-heading">

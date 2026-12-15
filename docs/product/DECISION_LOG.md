@@ -139,6 +139,12 @@ Recorded at Phase 0 install time on `foundation/repository-scaffold`. Constraint
 | PX-NOTES-1 | 2026-09-18 | Learner **bookmarks** and **private lesson notes** are learner-owned, enrolment-scoped rows. They never affect completion, release, certificates, or Q&A. Notes are plain text only (no annotations/highlights/collaboration). Finance and Credential Reviewer must not read note bodies. Audit may record create/update/delete without storing note body. Permissions: `learning.bookmark.manage_own`, `learning.note.manage_own`. | **Approved — Product Owner (Nrip Nihalani), 2026-09-18** | Wave F. |
 | PX-GOALS-1 | 2026-09-18 | Learner **goals** are optional, enrolment-scoped, learner-owned planning aids (e.g. target completion date + short label). They do not unlock content, alter `content_progress`, or affect certificates. Permission: `learning.goal.manage_own`. No gamification, streaks, or social sharing. | **Approved — Product Owner (Nrip Nihalani), 2026-09-18** | Wave F. |
 
+## Application re-apply after terminal rejection (Dec 2026)
+
+| ID | Date | Decision | Status | Notes |
+| --- | --- | --- | --- | --- |
+| APP-REAPPLY-1 | 2026-12-15 | After an Application reaches a **terminal non-admit** status (`rejected`, `withdrawn`, or `expired`), the same learner may create a **new** Application for the same batch. The prior row remains for audit. **Admitted** and all in-flight statuses still block a second application for that batch. The Rejected state machine is unchanged (no reopen to Draft). Clarifies Mode A wording “resubmit or withdraw” vs document correction in §7.3. | **Approved — Product Owner (Nrip Nihalani), 2026-12-15** | Replaces hard `UNIQUE(user_id,batch_id)` with uniqueness only while the slot is active. |
+
 ## Catalogue page authoring (Dec 2026)
 
 | ID | Date | Decision | Status | Notes |

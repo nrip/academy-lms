@@ -73,6 +73,7 @@ final class AdmissionsAuditPayload implements AuditPayload
             'application_number',
             'declaration_version',
             'reason_code',
+            'prior_application_id',
         ];
     }
 

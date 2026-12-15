@@ -16,7 +16,17 @@ interface ApplicationRepository
 
     public function findByIdForUpdate(int $applicationId): ?Application;
 
+    /**
+     * Active (slot-holding) application for this user and batch, if any.
+     * Ignores rejected / withdrawn / expired rows so a new draft may be created
+     * (APP-REAPPLY-1). Prefers Draft when present.
+     */
     public function findByUserAndBatch(int $userId, int $batchId): ?Application;
+
+    /**
+     * Most recent terminal non-admit application for re-apply audit linkage.
+     */
+    public function findLatestReapplySource(int $userId, int $batchId): ?Application;
 
     public function insertDraft(
         int $userId,

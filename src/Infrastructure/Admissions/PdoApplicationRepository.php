@@ -50,9 +50,44 @@ final class PdoApplicationRepository implements ApplicationRepository
     {
         $pdo = $this->connections->connection();
         $stmt = $pdo->prepare(
-            'SELECT ' . self::COLUMNS . ' FROM applications WHERE user_id = :user_id AND batch_id = :batch_id',
+            'SELECT ' . self::COLUMNS . ' FROM applications
+             WHERE user_id = :user_id
+               AND batch_id = :batch_id
+               AND status NOT IN (:rejected, :withdrawn, :expired)
+             ORDER BY CASE WHEN status = :draft THEN 0 ELSE 1 END, application_id DESC
+             LIMIT 1',
         );
-        $stmt->execute(['user_id' => $userId, 'batch_id' => $batchId]);
+        $stmt->execute([
+            'user_id' => $userId,
+            'batch_id' => $batchId,
+            'rejected' => ApplicationStatus::REJECTED,
+            'withdrawn' => ApplicationStatus::WITHDRAWN,
+            'expired' => ApplicationStatus::EXPIRED,
+            'draft' => ApplicationStatus::DRAFT,
+        ]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $row === false ? null : $this->mapRow($row);
+    }
+
+    public function findLatestReapplySource(int $userId, int $batchId): ?Application
+    {
+        $pdo = $this->connections->connection();
+        $stmt = $pdo->prepare(
+            'SELECT ' . self::COLUMNS . ' FROM applications
+             WHERE user_id = :user_id
+               AND batch_id = :batch_id
+               AND status IN (:rejected, :withdrawn, :expired)
+             ORDER BY application_id DESC
+             LIMIT 1',
+        );
+        $stmt->execute([
+            'user_id' => $userId,
+            'batch_id' => $batchId,
+            'rejected' => ApplicationStatus::REJECTED,
+            'withdrawn' => ApplicationStatus::WITHDRAWN,
+            'expired' => ApplicationStatus::EXPIRED,
+        ]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
         return $row === false ? null : $this->mapRow($row);

@@ -9,10 +9,9 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Real multi-process race for draft Application creation: two concurrent
- * requests for the same (user_id, batch_id) must yield exactly one row,
- * enforced by the UNIQUE(user_id, batch_id) constraint + PDOException
- * duplicate-key recovery in DraftApplicationService::createDraft(), not by
- * any application-level locking.
+ * requests for the same (user_id, batch_id) must yield exactly one active row,
+ * enforced by uq_applications_active_user_batch + PDOException duplicate-key
+ * recovery in DraftApplicationService::createDraft(), not by application-level locking.
  */
 final class DraftApplicationConcurrencyTest extends TestCase
 {

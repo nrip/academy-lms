@@ -24,6 +24,8 @@ final class ApplicationWorkspaceView
         public readonly array $blockers,
         public readonly string $requiredDeclarationVersion,
         public readonly bool $declarationAccepted,
+        public readonly bool $canReapply = false,
+        public readonly ?int $continueApplicationId = null,
     ) {
     }
 
