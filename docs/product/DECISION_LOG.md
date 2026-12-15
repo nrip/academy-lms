@@ -139,6 +139,12 @@ Recorded at Phase 0 install time on `foundation/repository-scaffold`. Constraint
 | PX-NOTES-1 | 2026-09-18 | Learner **bookmarks** and **private lesson notes** are learner-owned, enrolment-scoped rows. They never affect completion, release, certificates, or Q&A. Notes are plain text only (no annotations/highlights/collaboration). Finance and Credential Reviewer must not read note bodies. Audit may record create/update/delete without storing note body. Permissions: `learning.bookmark.manage_own`, `learning.note.manage_own`. | **Approved — Product Owner (Nrip Nihalani), 2026-09-18** | Wave F. |
 | PX-GOALS-1 | 2026-09-18 | Learner **goals** are optional, enrolment-scoped, learner-owned planning aids (e.g. target completion date + short label). They do not unlock content, alter `content_progress`, or affect certificates. Permission: `learning.goal.manage_own`. No gamification, streaks, or social sharing. | **Approved — Product Owner (Nrip Nihalani), 2026-09-18** | Wave F. |
 
+## Staff broadcast messages (Dec 2026)
+
+| ID | Date | Decision | Status | Notes |
+| --- | --- | --- | --- | --- |
+| ADMIN-MSG-1 | 2026-12-15 | Super Admin and Course Admin may compose a message to (a) all active learners, or (b) learners with an active/scheduled enrolment on a selected course (Course Admin: assigned courses only). Delivery = email + learner in-app inbox via existing outbox/`notification:deliver`. Free-text subject/body with length limits; no attachments in v1. Every send audited. Finance and Credential Reviewer cannot access. Not SupportTicket and not Q&A. | **Approved — Product Owner (Nrip Nihalani), 2026-12-15** | Satisfies PRD faculty “Post announcements” / SRS `REQ-DASH-FAC-1` announcements intent for Course Admin + Super Admin compose. |
+
 ## Application re-apply after terminal rejection (Dec 2026)
 
 | ID | Date | Decision | Status | Notes |
