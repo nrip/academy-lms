@@ -30,7 +30,10 @@ final class UnauthenticatedAdminNavigationHttpTest extends TestCase
         );
 
         self::assertSame(303, $response->getStatusCode());
-        self::assertSame('/login?return_to=%2Fadmin%2Fcourses', $response->getHeaderLine('Location'));
+        self::assertSame(
+            '/login?notice=signin_required&return_to=%2Fadmin%2Fcourses',
+            $response->getHeaderLine('Location'),
+        );
         self::assertStringNotContainsString('UNAUTHENTICATED', (string) $response->getBody());
     }
 
@@ -55,6 +58,37 @@ final class UnauthenticatedAdminNavigationHttpTest extends TestCase
         );
 
         self::assertSame(303, $response->getStatusCode());
-        self::assertSame('/login?return_to=%2Fadmin%2Fcourses', $response->getHeaderLine('Location'));
+        self::assertSame(
+            '/login?notice=signin_required&return_to=%2Fadmin%2Fcourses',
+            $response->getHeaderLine('Location'),
+        );
+    }
+
+    public function testUnknownAdminPathSendsGuestToLoginWithNotice(): void
+    {
+        $response = ApplicationFactory::handle(
+            (new ServerRequest([], [], 'http://localhost/admin/no-such-screen', 'GET'))
+                ->withHeader('Accept', 'text/html'),
+        );
+
+        self::assertSame(303, $response->getStatusCode());
+        self::assertSame('/login?notice=signin_required', $response->getHeaderLine('Location'));
+    }
+
+    public function testLoginNoticeIsShownForSigninRequired(): void
+    {
+        $response = ApplicationFactory::handle(
+            (new ServerRequest([], [], 'http://localhost/login', 'GET'))
+                ->withHeader('Accept', 'text/html')
+                ->withQueryParams([
+                    'notice' => 'signin_required',
+                    'return_to' => '/admin/courses',
+                ]),
+        );
+
+        self::assertSame(200, $response->getStatusCode());
+        $html = (string) $response->getBody();
+        self::assertStringContainsString('Please sign in to view that page.', $html);
+        self::assertStringNotContainsString('Resource not found', $html);
     }
 }

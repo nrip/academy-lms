@@ -6,8 +6,11 @@ declare(strict_types=1);
 /** @var string $title */
 /** @var string $csrf */
 /** @var string|null $error */
+/** @var string|null $notice */
 /** @var string|null $return_to */
 /** @var \Academy\Application\Branding\AcademyBranding $branding */
+
+$notice = $notice ?? null;
 
 ob_start();
 ?>
@@ -15,6 +18,10 @@ ob_start();
     <p class="acad-eyebrow mb-2"><?= $e->html($branding->name) ?></p>
     <h1 class="acad-login__title h3 mb-3"><?= $e->html('Sign in') ?></h1>
     <p class="text-muted mb-4"><?= $e->html('Sign in with your academy account to continue.') ?></p>
+
+    <?php if ($notice !== null && $notice !== ''): ?>
+        <div class="alert alert-info" role="status"><?= $e->html($notice) ?></div>
+    <?php endif; ?>
 
     <?php if ($error !== null && $error !== ''): ?>
         <div class="alert alert-danger" role="alert"><?= $e->html($error) ?></div>

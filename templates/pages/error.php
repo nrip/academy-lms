@@ -9,22 +9,26 @@ declare(strict_types=1);
 /** @var int $status */
 /** @var string|null $debugDetail */
 /** @var bool $showLogin */
+/** @var string|null $homeHref */
 
 $showLogin = $showLogin ?? false;
+$homeHref = $homeHref ?? '/';
 
 ob_start();
 ?>
 <div class="acad-smoke-panel">
-    <p class="acad-eyebrow mb-2"><?= $e->html((string) $status) ?></p>
     <h1 class="h3 mb-3"><?= $e->html($title) ?></h1>
-    <p><?= $e->html($message) ?></p>
-    <?php if ($showLogin): ?>
-        <p class="mb-3">
-            <a class="btn btn-primary" href="/login"><?= $e->html('Sign in again') ?></a>
-        </p>
-    <?php endif; ?>
+    <p class="mb-4"><?= $e->html($message) ?></p>
+    <p class="mb-3 d-flex flex-wrap gap-2">
+        <?php if ($showLogin): ?>
+            <a class="btn btn-primary" href="/login"><?= $e->html('Sign in') ?></a>
+        <?php endif; ?>
+        <?php if (is_string($homeHref) && $homeHref !== ''): ?>
+            <a class="btn btn-outline-secondary" href="<?= $e->attr($homeHref) ?>"><?= $e->html('Go to home') ?></a>
+        <?php endif; ?>
+    </p>
     <?php if ($requestId !== ''): ?>
-        <p class="small text-secondary mb-0">Request ID: <?= $e->html($requestId) ?></p>
+        <p class="small text-secondary mb-0"><?= $e->html('If you contact support, share reference ') ?><code><?= $e->html($requestId) ?></code>.</p>
     <?php endif; ?>
     <?php if ($debugDetail !== null): ?>
         <p class="small text-secondary mt-3 mb-0"><?= $e->html($debugDetail) ?></p>

@@ -55,6 +55,7 @@ final class LoginController
             'title' => 'Sign in',
             'csrf' => $csrf,
             'error' => null,
+            'notice' => $this->extractNotice($request),
             'return_to' => $returnTo,
         ]);
 
@@ -71,6 +72,8 @@ final class LoginController
         /** @var string $csrf */
         $csrf = (string) $request->getAttribute(SessionMiddleware::ATTR_RAW_CSRF, '');
 
+        $notice = $this->extractNotice($request);
+
         try {
             $success = $this->login->authenticate($email, $password, $this->clientIp($request));
         } catch (AuthenticationException) {
@@ -78,6 +81,7 @@ final class LoginController
                 'title' => 'Sign in',
                 'csrf' => $csrf,
                 'error' => LoginService::GENERIC_FAILURE,
+                'notice' => $notice,
                 'return_to' => $returnTo,
             ]);
 
@@ -91,6 +95,7 @@ final class LoginController
                 'title' => 'Sign in',
                 'csrf' => $csrf,
                 'error' => LoginService::GENERIC_FAILURE,
+                'notice' => $notice,
                 'return_to' => $returnTo,
             ]);
 
@@ -194,6 +199,20 @@ final class LoginController
         }
 
         return null;
+    }
+
+    /**
+     * Allow-listed login notices only (open redirect / XSS safe; copy is server-owned).
+     */
+    private function extractNotice(ServerRequestInterface $request): ?string
+    {
+        $query = $request->getQueryParams();
+        $key = isset($query['notice']) && is_string($query['notice']) ? $query['notice'] : '';
+
+        return match ($key) {
+            'signin_required' => 'Please sign in to view that page. If you were already signed in, your session may have ended.',
+            default => null,
+        };
     }
 
     private function clientIp(ServerRequestInterface $request): string

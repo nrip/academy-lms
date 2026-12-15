@@ -15,6 +15,7 @@ use Academy\Domain\Exception\NotFoundException;
 use Academy\Domain\Exception\RateLimitExceededException;
 use Academy\Domain\Exception\ServiceUnavailableException;
 use Academy\Domain\Exception\ValidationException;
+use Academy\Domain\Security\AuthContext;
 use Academy\Http\Security\SecurityHeaderPolicy;
 use Academy\Http\Security\SessionCookieClearance;
 use Academy\Http\Security\SessionCookieSettings;
@@ -104,20 +105,12 @@ final class ExceptionHandlerMiddleware implements MiddlewareInterface
         }
 
         $wantsJson = $this->wantsJson($request);
+        $isGet = strtoupper($request->getMethod()) === 'GET';
+        $path = $request->getUri()->getPath();
 
-        // Browser HTML navigations must not see raw JSON when a session expires on /admin/*.
-        if (
-            !$wantsJson
-            && $exception instanceof AuthenticationException
-            && strtoupper($request->getMethod()) === 'GET'
-        ) {
-            $login = '/login';
-            $returnTo = $this->browserReturnTo($request->getUri()->getPath());
-            if ($returnTo !== null) {
-                $login .= '?return_to=' . rawurlencode($returnTo);
-            }
-
-            return new RedirectResponse($login, 303);
+        // Browser HTML navigations: send guests to a calm login screen, not JSON/tech errors.
+        if (!$wantsJson && $isGet && $this->shouldSendBrowserToLogin($request, $exception)) {
+            return new RedirectResponse($this->loginRedirectUrl($path), 303);
         }
 
         if ($wantsJson) {
@@ -140,12 +133,15 @@ final class ExceptionHandlerMiddleware implements MiddlewareInterface
             return $response;
         }
 
+        [$title, $friendlyMessage, $showLogin, $homeHref] = $this->browserErrorCopy($status, $message);
+
         $html = $this->renderer->render('pages/error', [
-            'title' => $status === 401 ? 'Sign in required' : 'Error',
-            'message' => $message,
+            'title' => $title,
+            'message' => $friendlyMessage,
             'requestId' => $requestId,
             'status' => $status,
-            'showLogin' => $status === 401,
+            'showLogin' => $showLogin,
+            'homeHref' => $homeHref,
             'debugDetail' => $this->debug ? $exception->getMessage() : null,
         ]);
 
@@ -180,12 +176,12 @@ final class ExceptionHandlerMiddleware implements MiddlewareInterface
             $exception instanceof ServiceUnavailableException => [503, 'SERVICE_UNAVAILABLE', $exception->getMessage(), [], []],
             $exception instanceof DomainRuleException => [422, 'DOMAIN_RULE_VIOLATION', $exception->getMessage(), [], []],
             $exception instanceof ExternalServiceException => [502, 'EXTERNAL_SERVICE_ERROR', 'An upstream service failed.', [], []],
-            $exception instanceof \League\Route\Http\Exception\NotFoundException => [404, 'NOT_FOUND', 'Resource not found.', [], []],
-            $exception instanceof \League\Route\Http\Exception\MethodNotAllowedException => [405, 'METHOD_NOT_ALLOWED', 'Method not allowed.', [], []],
+            $exception instanceof \League\Route\Http\Exception\NotFoundException => [404, 'NOT_FOUND', 'We could not find that page.', [], []],
+            $exception instanceof \League\Route\Http\Exception\MethodNotAllowedException => [405, 'METHOD_NOT_ALLOWED', 'That action is not available here.', [], []],
             default => [
                 500,
                 'INTERNAL_ERROR',
-                'An unexpected error occurred.',
+                'Something went wrong. Please try again in a moment.',
                 [],
                 [],
             ],
@@ -202,6 +198,98 @@ final class ExceptionHandlerMiddleware implements MiddlewareInterface
         return str_contains($accept, 'application/json')
             || str_starts_with($path, '/health')
             || str_starts_with($path, '/api/');
+    }
+
+    private function shouldSendBrowserToLogin(ServerRequestInterface $request, Throwable $exception): bool
+    {
+        if ($exception instanceof AuthenticationException) {
+            return true;
+        }
+
+        // Unmatched protected URLs must not dump a technical 404 on guests.
+        if (
+            !($exception instanceof \League\Route\Http\Exception\NotFoundException)
+            || !$this->isProtectedBrowserPath($request->getUri()->getPath())
+        ) {
+            return false;
+        }
+
+        $auth = $request->getAttribute(AuthenticationMiddleware::ATTR_AUTH);
+
+        return !$auth instanceof AuthContext || !$auth->authenticated;
+    }
+
+    private function isProtectedBrowserPath(string $path): bool
+    {
+        foreach (['/admin/', '/faculty', '/reviewer/', '/finance/', '/dashboard', '/profile', '/learning/'] as $prefix) {
+            if ($path === rtrim($prefix, '/') || str_starts_with($path, $prefix)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function loginRedirectUrl(string $path): string
+    {
+        $query = ['notice' => 'signin_required'];
+        $returnTo = $this->browserReturnTo($path);
+        if ($returnTo !== null) {
+            $query['return_to'] = $returnTo;
+        }
+
+        return '/login?' . http_build_query($query);
+    }
+
+    /**
+     * @return array{0: string, 1: string, 2: bool, 3: string|null}
+     */
+    private function browserErrorCopy(int $status, string $fallbackMessage): array
+    {
+        return match ($status) {
+            401 => [
+                'Sign in required',
+                'Please sign in to view that page.',
+                true,
+                null,
+            ],
+            403 => [
+                'Access unavailable',
+                'You do not have access to that page with this account.',
+                false,
+                '/',
+            ],
+            404 => [
+                'Page not found',
+                'We could not find that page. It may have moved, or the link may be out of date.',
+                false,
+                '/',
+            ],
+            405 => [
+                'Action not available',
+                'That action is not available here.',
+                false,
+                '/',
+            ],
+            429 => [
+                'Please wait',
+                'Too many attempts. Please wait a moment and try again.',
+                false,
+                null,
+            ],
+            503 => [
+                'Temporarily unavailable',
+                'The service is temporarily unavailable. Please try again shortly.',
+                false,
+                null,
+            ],
+            default => [
+                $status >= 500 ? 'Something went wrong' : 'Unable to continue',
+                $fallbackMessage !== '' ? $fallbackMessage : 'Something went wrong. Please try again.',
+                false,
+                '/',
+            ],
+        };
     }
 
     /**
