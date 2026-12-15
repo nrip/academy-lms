@@ -58,6 +58,16 @@ final class EnvironmentValidator
                 $errors[] = $label . ' is required.';
             }
         }
+        $mobileOtpTestCode = trim((string) ($identity['mobile_otp_test_code'] ?? ''));
+        if ($mobileOtpTestCode !== '') {
+            if ($capability->isProductionLike()) {
+                $errors[] = 'MOBILE_OTP_TEST_CODE is forbidden in staging/production.';
+            } elseif (!$capability->allowsFakeOrLocalAdapters()) {
+                $errors[] = 'MOBILE_OTP_TEST_CODE is not permitted in this environment.';
+            } elseif (!preg_match('/^\d{6}$/', $mobileOtpTestCode)) {
+                $errors[] = 'MOBILE_OTP_TEST_CODE must be exactly 6 digits when set.';
+            }
+        }
 
         $notifications = is_array($security['notifications'] ?? null) ? $security['notifications'] : [];
         if (($notifications['delivery_key'] ?? '') === '') {

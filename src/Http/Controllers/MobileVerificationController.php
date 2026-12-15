@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Academy\Http\Controllers;
 
 use Academy\Application\Identity\MobileOtpResendService;
+use Academy\Application\Identity\MobileOtpTestBypass;
 use Academy\Application\Identity\MobileOtpVerificationService;
 use Academy\Domain\Exception\DomainRuleException;
 use Academy\Domain\Security\SessionRecord;
@@ -21,6 +22,7 @@ final class MobileVerificationController
         private readonly MobileOtpVerificationService $verification,
         private readonly MobileOtpResendService $resend,
         private readonly PhpRenderer $renderer,
+        private readonly MobileOtpTestBypass $testBypass = new MobileOtpTestBypass(null),
     ) {
     }
 
@@ -36,6 +38,7 @@ final class MobileVerificationController
             'csrf' => $csrf,
             'hasPendingMarker' => $hasPendingMarker,
             'status' => $status,
+            'testBypassCode' => $this->testBypass->isEnabled() ? $this->testBypass->code() : null,
         ]);
 
         return new HtmlResponse($html);

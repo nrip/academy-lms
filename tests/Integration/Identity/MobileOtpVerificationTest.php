@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Academy\Tests\Integration\Identity;
 
 use Academy\Application\Identity\MobileOtpResendService;
+use Academy\Application\Identity\MobileOtpTestBypass;
 use Academy\Application\Identity\MobileOtpVerificationService;
 use Academy\Application\Identity\VerificationChallengeIssuer;
 use Academy\Application\Notifications\NotificationCapability;
@@ -139,6 +140,57 @@ final class MobileOtpVerificationTest extends TestCase
         $after = $pdo->prepare('SELECT COUNT(*) FROM verification_challenges WHERE user_id = ?');
         $after->execute([$userId]);
         self::assertSame(0, (int) $after->fetchColumn());
+    }
+
+    public function testConfiguredTestBypassCodeVerifiesWithoutMatchingChallengeOtp(): void
+    {
+        [$userId, $mobile] = $this->insertRawUser('otpbypass');
+        $container = ApplicationFactory::container('testing');
+        /** @var VerificationChallengeIssuer $issuer */
+        $issuer = $container->get(VerificationChallengeIssuer::class);
+        $issuer->issue($userId, $mobile, new \DateTimeImmutable('+10 minutes', new \DateTimeZone('UTC')));
+
+        $verification = new MobileOtpVerificationService(
+            $container->get(TransactionManager::class),
+            $container->get(UserWriteRepository::class),
+            $container->get(\Academy\Domain\Identity\VerificationChallengeRepository::class),
+            $container->get(\Academy\Domain\Identity\OtpHmac::class),
+            $container->get(\Academy\Application\Audit\AuditService::class),
+            $container->get(\Academy\Application\Security\RateLimiter::class),
+            $container->get(\Academy\Application\Security\RateLimitKeyFactory::class),
+            MobileOtpTestBypass::fromConfig('831979', true),
+        );
+
+        $verification->verify($userId, null, '831979', '198.51.100.35');
+
+        $pdo = DatabaseTestCase::pdo();
+        $stmt = $pdo->prepare('SELECT mobile_verified_at FROM users WHERE user_id = ?');
+        $stmt->execute([$userId]);
+        self::assertNotNull($stmt->fetchColumn());
+    }
+
+    public function testResendAllowedWhenSmsUnavailableButTestBypassEnabled(): void
+    {
+        [$userId] = $this->insertRawUser('otpresendbypass');
+        $container = ApplicationFactory::container('testing');
+
+        $resend = new MobileOtpResendService(
+            $container->get(TransactionManager::class),
+            $container->get(UserWriteRepository::class),
+            $container->get(VerificationChallengeIssuer::class),
+            $container->get(\Academy\Application\Audit\AuditService::class),
+            NotificationCapability::fromEnvFlags(true, false),
+            $container->get(\Academy\Application\Security\RateLimiter::class),
+            $container->get(\Academy\Application\Security\RateLimitKeyFactory::class),
+            MobileOtpTestBypass::fromConfig('831979', true),
+        );
+
+        $resend->resend($userId, null, '198.51.100.36');
+
+        $pdo = DatabaseTestCase::pdo();
+        $after = $pdo->prepare('SELECT COUNT(*) FROM verification_challenges WHERE user_id = ? AND current_marker = 1');
+        $after->execute([$userId]);
+        self::assertSame(1, (int) $after->fetchColumn());
     }
 
     /**

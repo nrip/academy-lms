@@ -7,7 +7,10 @@ declare(strict_types=1);
 /** @var string $csrf */
 /** @var bool $hasPendingMarker */
 /** @var string $status */
+/** @var string|null $testBypassCode */
 /** @var \Academy\Application\Branding\AcademyBranding $branding */
+
+$testBypassCode = $testBypassCode ?? null;
 
 ob_start();
 ?>
@@ -17,6 +20,13 @@ ob_start();
     <p class="text-muted mb-3">
         <?= $e->html('Enter the one-time code we sent by SMS. You can do this now or after you sign in.') ?>
     </p>
+    <?php if (is_string($testBypassCode) && $testBypassCode !== ''): ?>
+        <div class="alert alert-warning" role="status">
+            <?= $e->html('SMS delivery is in test mode. Use verification code ') ?>
+            <strong><?= $e->html($testBypassCode) ?></strong>
+            <?= $e->html(' to continue.') ?>
+        </div>
+    <?php endif; ?>
 
     <?php if ($status === 'success'): ?>
         <div class="alert alert-success" role="status"><?= $e->html('Your mobile number has been verified.') ?></div>

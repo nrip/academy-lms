@@ -27,12 +27,14 @@ final class MobileOtpResendService
         private readonly NotificationCapability $notifications,
         private readonly RateLimiter $rateLimiter,
         private readonly RateLimitKeyFactory $rateLimitKeys,
+        private readonly MobileOtpTestBypass $testBypass = new MobileOtpTestBypass(null),
     ) {
     }
 
     public function resend(?int $pendingUserId, ?string $rawMobile, string $clientIp): void
     {
-        if (!$this->notifications->canSendSms()) {
+        // Test bypass lets demo/UAT issue a challenge even when SMS delivery is unavailable.
+        if (!$this->notifications->canSendSms() && !$this->testBypass->isEnabled()) {
             throw new ServiceUnavailableException('SMS verification is temporarily unavailable.');
         }
 

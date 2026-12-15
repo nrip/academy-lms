@@ -240,6 +240,8 @@ return static function (
         'identity_tokens' => [
             'token_pepper' => $tokenPepper,
             'otp_pepper' => $otpPepper,
+            // Demo/UAT only — never honoured in staging/production (see EnvironmentValidator).
+            'mobile_otp_test_code' => $string('MOBILE_OTP_TEST_CODE', ''),
             'confirmation_context_ttl_seconds' => $int('TOKEN_CONFIRMATION_CONTEXT_TTL_SECONDS', 900),
             'confirmation_cleanup_retention_days' => $int('TOKEN_CONFIRMATION_CLEANUP_RETENTION_DAYS', 7),
             'confirmation_cleanup_batch_size' => $int('TOKEN_CONFIRMATION_CLEANUP_BATCH_SIZE', 1000),

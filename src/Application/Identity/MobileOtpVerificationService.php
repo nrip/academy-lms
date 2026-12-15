@@ -32,6 +32,7 @@ final class MobileOtpVerificationService
         private readonly AuditService $audit,
         private readonly RateLimiter $rateLimiter,
         private readonly RateLimitKeyFactory $rateLimitKeys,
+        private readonly MobileOtpTestBypass $testBypass = new MobileOtpTestBypass(null),
     ) {
     }
 
@@ -47,24 +48,30 @@ final class MobileOtpVerificationService
             $this->rateLimitKeys->mobileE164Dimension($user['mobile_e164']),
         ]);
 
+        $usingBypass = $this->testBypass->matches($otp);
+
         // Attempt increments must commit even when the OTP is wrong; throw only after TX.
-        $outcome = $this->transactions->run(function (PDO $pdo) use ($user, $otp): string {
+        $outcome = $this->transactions->run(function (PDO $pdo) use ($user, $otp, $usingBypass): string {
             unset($pdo);
             $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 
             $challenge = $this->challenges->findCurrentByUserChannelForUpdate($user['user_id'], self::CHANNEL_SMS);
-            if ($challenge === null || !$this->isChallengeUsable($challenge, $now)) {
+            $challengeUsable = $challenge !== null && $this->isChallengeUsable($challenge, $now);
+
+            if (!$challengeUsable && !$usingBypass) {
                 return 'invalid';
             }
 
-            $this->challenges->incrementAttempt($challenge->verificationChallengeId);
+            if ($challengeUsable && $challenge !== null) {
+                $this->challenges->incrementAttempt($challenge->verificationChallengeId);
 
-            if (!$this->otpMatches($challenge, $otp, $user['mobile_e164'])) {
-                return 'invalid';
-            }
+                if (!$usingBypass && !$this->otpMatches($challenge, $otp, $user['mobile_e164'])) {
+                    return 'invalid';
+                }
 
-            if (!$this->challenges->conditionalConsumeById($challenge->verificationChallengeId, $now)) {
-                return 'invalid';
+                if (!$this->challenges->conditionalConsumeById($challenge->verificationChallengeId, $now)) {
+                    return 'invalid';
+                }
             }
 
             $mobileWasUnverified = $this->users->applyMobileVerification($user['user_id'], $now);
@@ -76,16 +83,17 @@ final class MobileOtpVerificationService
                     entityId: (string) $user['user_id'],
                     previous: [
                         'user_id' => $user['user_id'],
-                        'verification_challenge_id' => $challenge->verificationChallengeId,
+                        'verification_challenge_id' => $challenge?->verificationChallengeId,
                         'channel' => self::CHANNEL_SMS,
                         'mobile_verified' => $mobileWasUnverified ? 0 : 1,
                     ],
                     next: [
                         'user_id' => $user['user_id'],
-                        'verification_challenge_id' => $challenge->verificationChallengeId,
+                        'verification_challenge_id' => $challenge?->verificationChallengeId,
                         'channel' => self::CHANNEL_SMS,
                         'mobile_verified' => 1,
                     ],
+                    reason: $usingBypass ? 'mobile_otp_test_bypass' : null,
                 ),
                 actorType: 'system',
                 actorUserId: null,

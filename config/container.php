@@ -50,6 +50,7 @@ use Academy\Application\Identity\LearnerProfileService;
 use Academy\Application\Identity\LoginService;
 use Academy\Application\Identity\LogoutService;
 use Academy\Application\Identity\MobileOtpResendService;
+use Academy\Application\Identity\MobileOtpTestBypass;
 use Academy\Application\Identity\MobileOtpVerificationService;
 use Academy\Application\Identity\NavigationMenuBuilder;
 use Academy\Application\Identity\PasswordHasher;
@@ -1613,6 +1614,17 @@ return static function (): ContainerInterface {
             $c->get(NotificationCapability::class),
             $c->get(RateLimiter::class),
         ),
+        MobileOtpTestBypass::class => static function (ContainerInterface $c): MobileOtpTestBypass {
+            /** @var array{env: string} $app */
+            $app = $c->get('config.app');
+            /** @var array{identity_tokens: array{mobile_otp_test_code?: string}} $security */
+            $security = $c->get('config.security');
+
+            return MobileOtpTestBypass::fromConfig(
+                $security['identity_tokens']['mobile_otp_test_code'] ?? '',
+                EnvironmentCapability::fromEnvName($app['env'])->allowsFakeOrLocalAdapters(),
+            );
+        },
         MobileOtpVerificationService::class => static fn (ContainerInterface $c): MobileOtpVerificationService => new MobileOtpVerificationService(
             $c->get(TransactionManager::class),
             $c->get(UserWriteRepository::class),
@@ -1621,6 +1633,7 @@ return static function (): ContainerInterface {
             $c->get(AuditService::class),
             $c->get(RateLimiter::class),
             $c->get(RateLimitKeyFactory::class),
+            $c->get(MobileOtpTestBypass::class),
         ),
         MobileOtpResendService::class => static fn (ContainerInterface $c): MobileOtpResendService => new MobileOtpResendService(
             $c->get(TransactionManager::class),
@@ -1630,6 +1643,7 @@ return static function (): ContainerInterface {
             $c->get(NotificationCapability::class),
             $c->get(RateLimiter::class),
             $c->get(RateLimitKeyFactory::class),
+            $c->get(MobileOtpTestBypass::class),
         ),
         LoginService::class => static fn (ContainerInterface $c): LoginService => new LoginService(
             $c->get(TransactionManager::class),
@@ -2999,6 +3013,7 @@ return static function (): ContainerInterface {
             $c->get(MobileOtpVerificationService::class),
             $c->get(MobileOtpResendService::class),
             $c->get(PhpRenderer::class),
+            $c->get(MobileOtpTestBypass::class),
         ),
 
         TrustedProxyMiddleware::class => static function (ContainerInterface $c): TrustedProxyMiddleware {
