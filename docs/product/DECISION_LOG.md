@@ -151,6 +151,12 @@ Recorded at Phase 0 install time on `foundation/repository-scaffold`. Constraint
 | --- | --- | --- | --- | --- |
 | APP-REAPPLY-1 | 2026-12-15 | After an Application reaches a **terminal non-admit** status (`rejected`, `withdrawn`, or `expired`), the same learner may create a **new** Application for the same batch. The prior row remains for audit. **Admitted** and all in-flight statuses still block a second application for that batch. The Rejected state machine is unchanged (no reopen to Draft). Clarifies Mode A wording “resubmit or withdraw” vs document correction in §7.3. | **Approved — Product Owner (Nrip Nihalani), 2026-12-15** | Replaces hard `UNIQUE(user_id,batch_id)` with uniqueness only while the slot is active. |
 
+## Reviewer document decisions and application correction (Dec 2026)
+
+| ID | Date | Decision | Status | Notes |
+| --- | --- | --- | --- | --- |
+| REV-RESUB-1 | 2026-12-16 | After any reviewer **per-document** decision (verify, reject, request resubmission), if the Application is `under_review`, **no** current document is still `under_review`, and **at least one** current document is `rejected` or `resubmission_requested`, the Application moves to `resubmission_requested` in the same transaction (existing `under_review → resubmission_requested` edge; no state machine change). The learner is notified with the existing correction-requested event, and audit records are written as for an application-level correction request. The application-level "Request correction" action is unchanged; once the Application has moved it returns the existing "correction in progress" conflict. | **Approved — Product Owner (Nrip Nihalani), 2026-12-16** | Fixes a dead end (applications 20 and 22) where per-document resubmission left the Application `under_review` and the learner unable to re-upload. A document still scanning does not hold the Application back. |
+
 ## Catalogue page authoring (Dec 2026)
 
 | ID | Date | Decision | Status | Notes |

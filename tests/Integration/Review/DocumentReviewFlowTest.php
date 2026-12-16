@@ -7,10 +7,12 @@ namespace Academy\Tests\Integration\Review;
 use Academy\Application\Admissions\ApplicationDeclarationService;
 use Academy\Application\Admissions\DraftApplicationService;
 use Academy\Application\Credentials\DocumentUploadService;
+use Academy\Application\Review\ApplicationCorrectionRequestService;
 use Academy\Application\Review\DocumentReviewService;
 use Academy\Application\Review\ReviewerClaimService;
 use Academy\Domain\Credentials\DocumentRejectionReasonCode;
 use Academy\Domain\Credentials\DocumentSubmissionStatus;
+use Academy\Domain\Exception\ConflictException;
 use Academy\Domain\Exception\DomainRuleException;
 use Academy\Domain\Exception\NotFoundException;
 use Academy\Domain\Identity\AccountStatus;
@@ -193,5 +195,137 @@ final class DocumentReviewFlowTest extends TestCase
             $application->applicationId,
             $submission->documentSubmissionId,
         );
+    }
+
+    public function testRequestResubmissionOnLastDocumentMovesApplicationToResubmissionRequested(): void
+    {
+        $fixture = ReviewerTestFixture::seedUnderReviewApplication();
+        $container = ApplicationFactory::container('testing');
+        $container->get(ReviewerClaimService::class)->claim($fixture['reviewer_auth'], $fixture['application_id']);
+
+        $container->get(DocumentReviewService::class)->requestResubmission(
+            $fixture['reviewer_auth'],
+            $fixture['application_id'],
+            $fixture['submission_ids'][0],
+            DocumentRejectionReasonCode::BLURRY_ILLEGIBLE,
+            'Blurry image',
+        );
+
+        [$status, $version] = $this->applicationState($fixture['application_id']);
+        self::assertSame('resubmission_requested', $status);
+        self::assertSame($fixture['state_version'] + 1, $version);
+        self::assertSame(1, $this->countRows('SELECT COUNT(*) FROM audit_log WHERE action = ? AND affected_entity_id = ?', ['application.correction_requested', (string) $fixture['application_id']]));
+        self::assertSame(1, $this->countRows('SELECT COUNT(*) FROM outbox_messages WHERE event_type = ? AND aggregate_id = ?', ['application.correction_requested', (string) $fixture['application_id']]));
+    }
+
+    public function testRejectOnLastDocumentMovesApplicationToResubmissionRequested(): void
+    {
+        $fixture = ReviewerTestFixture::seedUnderReviewApplication();
+        $container = ApplicationFactory::container('testing');
+        $container->get(ReviewerClaimService::class)->claim($fixture['reviewer_auth'], $fixture['application_id']);
+
+        $container->get(DocumentReviewService::class)->reject(
+            $fixture['reviewer_auth'],
+            $fixture['application_id'],
+            $fixture['submission_ids'][0],
+            DocumentRejectionReasonCode::WRONG_DOCUMENT,
+            'Wrong document',
+        );
+
+        [$status] = $this->applicationState($fixture['application_id']);
+        self::assertSame('resubmission_requested', $status);
+    }
+
+    public function testApplicationStaysUnderReviewWhileAnotherDocumentAwaitsReview(): void
+    {
+        $fixture = ReviewerTestFixture::seedUnderReviewApplication([
+            ['document_name' => 'Registration certificate', 'mandatory' => true],
+            ['document_name' => 'Photo ID', 'mandatory' => true],
+        ]);
+        $container = ApplicationFactory::container('testing');
+        $container->get(ReviewerClaimService::class)->claim($fixture['reviewer_auth'], $fixture['application_id']);
+        $reviews = $container->get(DocumentReviewService::class);
+
+        $reviews->requestResubmission(
+            $fixture['reviewer_auth'],
+            $fixture['application_id'],
+            $fixture['submission_ids'][0],
+            DocumentRejectionReasonCode::BLURRY_ILLEGIBLE,
+        );
+        [$status, $version] = $this->applicationState($fixture['application_id']);
+        self::assertSame('under_review', $status);
+        self::assertSame($fixture['state_version'], $version);
+
+        // Approving the final pending document must not strand the application under review.
+        $reviews->verify($fixture['reviewer_auth'], $fixture['application_id'], $fixture['submission_ids'][1]);
+        [$status, $version] = $this->applicationState($fixture['application_id']);
+        self::assertSame('resubmission_requested', $status);
+        self::assertSame($fixture['state_version'] + 1, $version);
+        self::assertSame(1, $this->countRows('SELECT COUNT(*) FROM outbox_messages WHERE event_type = ? AND aggregate_id = ?', ['application.correction_requested', (string) $fixture['application_id']]));
+    }
+
+    public function testApprovingEveryDocumentDoesNotRequestCorrection(): void
+    {
+        $fixture = ReviewerTestFixture::seedUnderReviewApplication();
+        $container = ApplicationFactory::container('testing');
+        $container->get(ReviewerClaimService::class)->claim($fixture['reviewer_auth'], $fixture['application_id']);
+
+        $container->get(DocumentReviewService::class)->verify(
+            $fixture['reviewer_auth'],
+            $fixture['application_id'],
+            $fixture['submission_ids'][0],
+        );
+
+        [$status, $version] = $this->applicationState($fixture['application_id']);
+        self::assertSame('under_review', $status);
+        self::assertSame($fixture['state_version'], $version);
+        self::assertSame(0, $this->countRows('SELECT COUNT(*) FROM outbox_messages WHERE event_type = ?', ['application.correction_requested']));
+    }
+
+    public function testApplicationLevelCorrectionAfterAutomaticMoveIsAConflictNotADocumentError(): void
+    {
+        $fixture = ReviewerTestFixture::seedUnderReviewApplication();
+        $container = ApplicationFactory::container('testing');
+        $container->get(ReviewerClaimService::class)->claim($fixture['reviewer_auth'], $fixture['application_id']);
+        $container->get(DocumentReviewService::class)->requestResubmission(
+            $fixture['reviewer_auth'],
+            $fixture['application_id'],
+            $fixture['submission_ids'][0],
+            DocumentRejectionReasonCode::BLURRY_ILLEGIBLE,
+        );
+
+        $this->expectException(ConflictException::class);
+        $container->get(ApplicationCorrectionRequestService::class)->requestCorrection(
+            $fixture['reviewer_auth'],
+            $fixture['application_id'],
+            [$fixture['requirement_ids'][0]],
+            DocumentRejectionReasonCode::BLURRY_ILLEGIBLE,
+            null,
+            null,
+            $fixture['state_version'] + 1,
+        );
+    }
+
+    /**
+     * @return array{0: string, 1: int}
+     */
+    private function applicationState(int $applicationId): array
+    {
+        $stmt = DatabaseTestCase::pdo()->prepare('SELECT status, state_version FROM applications WHERE application_id = ?');
+        $stmt->execute([$applicationId]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        return [(string) $row['status'], (int) $row['state_version']];
+    }
+
+    /**
+     * @param list<string> $params
+     */
+    private function countRows(string $sql, array $params): int
+    {
+        $stmt = DatabaseTestCase::pdo()->prepare($sql);
+        $stmt->execute($params);
+
+        return (int) $stmt->fetchColumn();
     }
 }

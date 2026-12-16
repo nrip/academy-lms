@@ -5,7 +5,12 @@ declare(strict_types=1);
 namespace Academy\Application\Review;
 
 use Academy\Application\Audit\AuditService;
+use Academy\Domain\Admissions\Application;
+use Academy\Domain\Admissions\ApplicationRepository;
+use Academy\Domain\Admissions\ApplicationStateMachine;
+use Academy\Domain\Admissions\ApplicationStatus;
 use Academy\Domain\Audit\DocumentAuditPayload;
+use Academy\Domain\Audit\ReviewerAuditPayload;
 use Academy\Domain\Credentials\DocumentRejectionReasonCode;
 use Academy\Domain\Credentials\DocumentSubmission;
 use Academy\Domain\Credentials\DocumentSubmissionRepository;
@@ -13,6 +18,8 @@ use Academy\Domain\Credentials\DocumentSubmissionStateMachine;
 use Academy\Domain\Credentials\DocumentSubmissionStatus;
 use Academy\Domain\Exception\ConflictException;
 use Academy\Domain\Exception\NotFoundException;
+use Academy\Domain\Outbox\OutboxWriter;
+use Academy\Domain\Outbox\ReviewerOutboxEventTypes;
 use Academy\Domain\Review\DocumentReviewPolicy;
 use Academy\Domain\Review\ReviewNoteSanitizer;
 use Academy\Domain\Review\VerificationAuditLogRepository;
@@ -32,6 +39,9 @@ final class DocumentReviewService
         private readonly DocumentSubmissionStateMachine $documentStateMachine,
         private readonly VerificationAuditLogRepository $verificationAudit,
         private readonly AuditService $audit,
+        private readonly ApplicationRepository $applications,
+        private readonly ApplicationStateMachine $applicationStateMachine,
+        private readonly OutboxWriter $outbox,
     ) {
     }
 
@@ -228,6 +238,13 @@ final class DocumentReviewService
                 source: 'review',
             );
 
+            $this->requestCorrectionWhenNoDocumentAwaitsReview(
+                $application,
+                $reviewerUserId,
+                $assignment->assignmentId,
+                $now,
+            );
+
             $updated = $this->submissions->findById($locked->documentSubmissionId);
             if ($updated === null) {
                 throw new NotFoundException('Document submission not found.');
@@ -235,5 +252,114 @@ final class DocumentReviewService
 
             return $updated;
         });
+    }
+
+    /**
+     * REV-RESUB-1: once no current document is still awaiting review and at least one needs a
+     * learner re-upload, the Application moves to Resubmission Requested in the same transaction.
+     * Without this the learner cannot replace documents and the reviewer has no valid next action.
+     */
+    private function requestCorrectionWhenNoDocumentAwaitsReview(
+        Application $application,
+        int $reviewerUserId,
+        int $assignmentId,
+        DateTimeImmutable $now,
+    ): void {
+        if ($application->status !== ApplicationStatus::UNDER_REVIEW) {
+            return;
+        }
+
+        $affected = [];
+        foreach ($this->submissions->lockAllCurrentForApplication($application->applicationId) as $current) {
+            if ($current->status === DocumentSubmissionStatus::UNDER_REVIEW) {
+                return;
+            }
+            if (in_array($current->status, [
+                DocumentSubmissionStatus::REJECTED,
+                DocumentSubmissionStatus::RESUBMISSION_REQUESTED,
+            ], true)) {
+                $affected[] = $current;
+            }
+        }
+
+        if ($affected === []) {
+            return;
+        }
+
+        $reasonCode = $affected[0]->rejectionReasonCode;
+        $expectedStateVersion = $application->stateVersion;
+
+        $this->applicationStateMachine->transition(
+            ApplicationStatus::UNDER_REVIEW,
+            ApplicationStatus::RESUBMISSION_REQUESTED,
+            ['reviewer'],
+            $now,
+            $reasonCode,
+        );
+
+        if (!$this->applications->applyTransition(
+            $application->applicationId,
+            ApplicationStatus::UNDER_REVIEW,
+            ApplicationStatus::RESUBMISSION_REQUESTED,
+            null,
+            $expectedStateVersion,
+            $now,
+        )) {
+            throw new ConflictException('Application was updated concurrently. Refresh and try again.');
+        }
+
+        $requirementIds = array_values(array_map(
+            static fn (DocumentSubmission $s): int => $s->requirementId,
+            $affected,
+        ));
+
+        $this->outbox->enqueue(
+            ReviewerOutboxEventTypes::APPLICATION_CORRECTION_REQUESTED,
+            'application',
+            (string) $application->applicationId,
+            [
+                'application_id' => $application->applicationId,
+                'requirement_ids' => $requirementIds,
+                'reason_code' => $reasonCode,
+                'status' => ApplicationStatus::RESUBMISSION_REQUESTED,
+            ],
+            ReviewerOutboxEventTypes::APPLICATION_CORRECTION_REQUESTED . ':' . $application->applicationId . ':' . $expectedStateVersion,
+        );
+
+        $this->verificationAudit->append(new VerificationAuditLogWrite(
+            applicationId: $application->applicationId,
+            reviewerUserId: $reviewerUserId,
+            action: 'correction_requested',
+            createdAt: $now,
+            statusBefore: ApplicationStatus::UNDER_REVIEW,
+            statusAfter: ApplicationStatus::RESUBMISSION_REQUESTED,
+            reasonCode: $reasonCode,
+            stateVersion: $expectedStateVersion + 1,
+        ));
+
+        $this->audit->record(
+            new ReviewerAuditPayload(
+                action: 'application.correction_requested',
+                entityType: 'application',
+                entityId: (string) $application->applicationId,
+                previous: [
+                    'status' => ApplicationStatus::UNDER_REVIEW,
+                    'state_version' => $expectedStateVersion,
+                ],
+                next: [
+                    'user_id' => $reviewerUserId,
+                    'application_id' => $application->applicationId,
+                    'application_number' => $application->applicationNumber,
+                    'assignment_id' => $assignmentId,
+                    'status' => ApplicationStatus::RESUBMISSION_REQUESTED,
+                    'state_version' => $expectedStateVersion + 1,
+                    'reason_code' => $reasonCode,
+                    'result' => 'ok',
+                ],
+            ),
+            actorType: 'user',
+            actorUserId: $reviewerUserId,
+            source: 'review',
+        );
     }
 }

@@ -1495,6 +1495,9 @@ return static function (): ContainerInterface {
             $c->get(DocumentSubmissionStateMachine::class),
             $c->get(VerificationAuditLogRepository::class),
             $c->get(AuditService::class),
+            $c->get(ApplicationRepository::class),
+            $c->get(ApplicationStateMachine::class),
+            $c->get(OutboxWriter::class),
         ),
         ApplicationCorrectionRequestService::class => static fn (ContainerInterface $c): ApplicationCorrectionRequestService => new ApplicationCorrectionRequestService(
             $c->get(TransactionManager::class),

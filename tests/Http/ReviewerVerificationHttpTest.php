@@ -112,6 +112,45 @@ final class ReviewerVerificationHttpTest extends TestCase
         self::assertSame(200, $correctionsPage->getStatusCode());
     }
 
+    public function testDocumentResubmissionRequestOpensLearnerCorrectionsAndLaterApplicationCorrectionConflicts(): void
+    {
+        $fixture = ReviewerTestFixture::seedUnderReviewApplication();
+        $reviewerBoot = $this->reviewerBoot($fixture);
+        $applicantBoot = $this->applicantBoot($fixture);
+        $applicationId = $fixture['application_id'];
+        $submissionId = $fixture['submission_ids'][0];
+
+        $this->postJson('/reviewer/applications/' . $applicationId . '/claim', $reviewerBoot, []);
+
+        $resubmission = $this->postJson(
+            '/reviewer/applications/' . $applicationId . '/documents/' . $submissionId . '/request-resubmission',
+            $reviewerBoot,
+            [
+                'reason_code' => DocumentRejectionReasonCode::BLURRY_ILLEGIBLE,
+                'learner_visible_message' => 'Blurry image',
+            ],
+        );
+        self::assertSame(200, $resubmission->getStatusCode());
+
+        $stmt = DatabaseTestCase::pdo()->prepare('SELECT status FROM applications WHERE application_id = ?');
+        $stmt->execute([$applicationId]);
+        self::assertSame('resubmission_requested', $stmt->fetchColumn());
+
+        $correctionsPage = $this->get('/applications/' . $applicationId . '/corrections', $applicantBoot);
+        self::assertSame(200, $correctionsPage->getStatusCode());
+
+        $correction = $this->postJson(
+            '/reviewer/applications/' . $applicationId . '/request-correction',
+            $reviewerBoot,
+            [
+                'requirement_ids' => [(string) $fixture['requirement_ids'][0]],
+                'reason_code' => DocumentRejectionReasonCode::INCOMPLETE,
+                'state_version' => (string) ($fixture['state_version'] + 1),
+            ],
+        );
+        self::assertSame(409, $correction->getStatusCode());
+    }
+
     public function testApproveWithoutAllVerifiedReturns422(): void
     {
         $fixture = ReviewerTestFixture::seedUnderReviewApplication();
