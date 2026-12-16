@@ -86,6 +86,7 @@ final class AcademyEmailLayout
                 'Open lesson',
                 $this->safeUrl($variables['lesson_link'] ?? $variables['dashboard_link'] ?? ''),
             ],
+            'staff_broadcast_sent' => ['Open updates', $this->safeUrl($variables['dashboard_link'] ?? '')],
             default => ['Open your dashboard', $this->safeUrl($variables['dashboard_link'] ?? '')],
         };
     }

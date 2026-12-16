@@ -67,6 +67,15 @@ final class NavigationMenuBuilderTest extends TestCase
         self::assertSame(['Faculty', 'Course Admin', 'Logout'], $labels);
     }
 
+    public function testBroadcastPermissionAddsMessageLearnersNav(): void
+    {
+        $labels = array_column(
+            $this->builder(['notification.broadcast.send', 'course.view_assigned'])->build($this->auth()),
+            'label',
+        );
+        self::assertSame(['Message learners', 'Faculty', 'Course Admin', 'Logout'], $labels);
+    }
+
     /**
      * @param list<string> $keys
      */

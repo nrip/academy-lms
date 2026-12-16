@@ -303,6 +303,9 @@ final class ExceptionHandlerMiddleware implements MiddlewareInterface
         if ($path === '/admin/notifications' || str_starts_with($path, '/admin/notifications/')) {
             return '/admin/notifications';
         }
+        if ($path === '/admin/messages' || str_starts_with($path, '/admin/messages/')) {
+            return '/admin/messages';
+        }
         if ($path === '/faculty' || str_starts_with($path, '/faculty/')) {
             return '/faculty';
         }

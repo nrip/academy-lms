@@ -170,6 +170,15 @@ final class TransactionalNotificationTemplateRegistry
                 . "Open the lesson to read it.\n",
                 ['chapter_title', 'lesson_title', 'lesson_link'],
             ),
+            TransactionalNotificationEventTypes::STAFF_BROADCAST_SENT => $this->def(
+                'staff_broadcast_sent',
+                1,
+                '{{broadcast_subject}}',
+                "Hello {{learner_display_name}},\n\n"
+                . "{{broadcast_body}}\n\n"
+                . "Open your updates: {{dashboard_link}}\n",
+                ['broadcast_subject', 'broadcast_body'],
+            ),
         ];
     }
 

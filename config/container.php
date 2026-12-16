@@ -78,6 +78,9 @@ use Academy\Application\Notifications\AcademyEmailLayout;
 use Academy\Application\Notifications\AdditionalChannelDeliveryService;
 use Academy\Application\Notifications\AdminNotificationQueryService;
 use Academy\Application\Notifications\AdminNotificationRetryService;
+use Academy\Application\Notifications\StaffBroadcastAudienceResolver;
+use Academy\Application\Notifications\StaffBroadcastFormService;
+use Academy\Application\Notifications\StaffBroadcastSendService;
 use Academy\Application\Notifications\DeliveryFinaliser;
 use Academy\Application\Notifications\IdentityNotificationDeliveryWorker;
 use Academy\Application\Notifications\LearnerInboxQueryService;
@@ -222,6 +225,7 @@ use Academy\Domain\Security\RateLimitStore;
 use Academy\Domain\Security\SessionRepository;
 use Academy\Domain\Storage\ObjectStorage;
 use Academy\Http\Controllers\AdminNotificationController;
+use Academy\Http\Controllers\StaffBroadcastController;
 use Academy\Http\Controllers\ApplicationController;
 use Academy\Http\Controllers\AssessmentAttemptController;
 use Academy\Http\Controllers\AssessmentConfigController;
@@ -329,6 +333,8 @@ use Academy\Infrastructure\Notifications\MetaCloudWhatsappAdapter;
 use Academy\Infrastructure\Notifications\NotificationKeyMaterial;
 use Academy\Infrastructure\Notifications\PdoInAppNotificationRepository;
 use Academy\Infrastructure\Notifications\PdoNotificationDeliveryRepository;
+use Academy\Infrastructure\Notifications\PdoStaffBroadcastRepository;
+use Academy\Domain\Notifications\StaffBroadcastRepository;
 use Academy\Infrastructure\Notifications\RecordingEmailAdapter;
 use Academy\Infrastructure\Notifications\RecordingSmsAdapter;
 use Academy\Infrastructure\Notifications\RecordingWhatsappAdapter;
@@ -2011,6 +2017,31 @@ return static function (): ContainerInterface {
             $c->get(TransactionManager::class),
             $c->get(AuditService::class),
         ),
+        PdoStaffBroadcastRepository::class => static fn (ContainerInterface $c): PdoStaffBroadcastRepository => new PdoStaffBroadcastRepository(
+            $c->get(ConnectionFactory::class),
+        ),
+        StaffBroadcastRepository::class => static fn (ContainerInterface $c): StaffBroadcastRepository => $c->get(PdoStaffBroadcastRepository::class),
+        StaffBroadcastAudienceResolver::class => static fn (ContainerInterface $c): StaffBroadcastAudienceResolver => new StaffBroadcastAudienceResolver(
+            $c->get(ConnectionFactory::class),
+        ),
+        StaffBroadcastFormService::class => static fn (ContainerInterface $c): StaffBroadcastFormService => new StaffBroadcastFormService(
+            $c->get(AuthorizationService::class),
+            $c->get(CourseAdminQueryService::class),
+            $c->get(CourseRepository::class),
+            $c->get(StaffBroadcastRepository::class),
+        ),
+        StaffBroadcastSendService::class => static fn (ContainerInterface $c): StaffBroadcastSendService => new StaffBroadcastSendService(
+            $c->get(AuthorizationService::class),
+            $c->get(NotificationCapability::class),
+            $c->get(RateLimiter::class),
+            $c->get(CourseAdminScopePolicy::class),
+            $c->get(CourseRepository::class),
+            $c->get(StaffBroadcastAudienceResolver::class),
+            $c->get(StaffBroadcastRepository::class),
+            $c->get(OutboxWriter::class),
+            $c->get(AuditService::class),
+            $c->get(TransactionManager::class),
+        ),
         AdditionalChannelDeliveryService::class => static function (ContainerInterface $c): ?AdditionalChannelDeliveryService {
             /** @var array{
              *   outbox: array{lease_seconds: int},
@@ -2315,6 +2346,14 @@ return static function (): ContainerInterface {
             $notificationAccess->requirePermission(
                 $router->post('/admin/notifications/{id}/retry', [AdminNotificationController::class, 'retry']),
                 'notification.retry',
+            );
+            $notificationAccess->requirePermission(
+                $router->get('/admin/messages', [StaffBroadcastController::class, 'compose']),
+                'notification.broadcast.send',
+            );
+            $notificationAccess->requirePermission(
+                $router->post('/admin/messages', [StaffBroadcastController::class, 'send']),
+                'notification.broadcast.send',
             );
 
             /** @var RouteAccess $courseAdminAccess */
@@ -2920,6 +2959,11 @@ return static function (): ContainerInterface {
         AdminNotificationController::class => static fn (ContainerInterface $c): AdminNotificationController => new AdminNotificationController(
             $c->get(AdminNotificationQueryService::class),
             $c->get(AdminNotificationRetryService::class),
+            $c->get(PhpRenderer::class),
+        ),
+        StaffBroadcastController::class => static fn (ContainerInterface $c): StaffBroadcastController => new StaffBroadcastController(
+            $c->get(StaffBroadcastFormService::class),
+            $c->get(StaffBroadcastSendService::class),
             $c->get(PhpRenderer::class),
         ),
         CourseAdmissionController::class => static fn (ContainerInterface $c): CourseAdmissionController => new CourseAdmissionController(

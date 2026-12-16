@@ -25,6 +25,7 @@ final class TransactionalNotificationEventTypes
     public const QUESTION_RESPONDED = 'learning.question.responded';
     public const QUESTION_PEER_REPLIED = 'learning.question.peer_replied';
     public const QUESTION_ACADEMY_REPLIED = 'learning.question.academy_replied';
+    public const STAFF_BROADCAST_SENT = 'staff.broadcast.sent';
 
     /** @return list<string> */
     public static function all(): array
@@ -45,6 +46,7 @@ final class TransactionalNotificationEventTypes
             self::QUESTION_RESPONDED,
             self::QUESTION_PEER_REPLIED,
             self::QUESTION_ACADEMY_REPLIED,
+            self::STAFF_BROADCAST_SENT,
         ];
     }
 

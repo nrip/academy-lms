@@ -155,6 +155,8 @@ final class DatabaseTestCase
             'enrolments',
             'in_app_notifications',
             'notification_deliveries',
+            'staff_broadcast_recipients',
+            'staff_broadcasts',
             'payment_status_history',
             'payment_webhook_events',
             'payments',

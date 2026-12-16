@@ -38,6 +38,7 @@ final class NotificationContextResolver
         if (
             $message->eventType === TransactionalNotificationEventTypes::QUESTION_ASKED
             || TransactionalNotificationEventTypes::isQuestionReplyToAsker($message->eventType)
+            || $message->eventType === TransactionalNotificationEventTypes::STAFF_BROADCAST_SENT
         ) {
             $recipientUserId = isset($payload['recipient_user_id']) ? (int) $payload['recipient_user_id'] : 0;
 
@@ -82,6 +83,9 @@ final class NotificationContextResolver
             || TransactionalNotificationEventTypes::isQuestionReplyToAsker($message->eventType)
         ) {
             return $this->resolveLearningQuestion($message);
+        }
+        if ($message->eventType === TransactionalNotificationEventTypes::STAFF_BROADCAST_SENT) {
+            return $this->resolveStaffBroadcast($message);
         }
 
         $payload = $message->payload;
@@ -258,6 +262,56 @@ final class NotificationContextResolver
             'user_id' => $recipientUserId,
             'recipient' => array_merge($recipient, ['display_name' => $displayName]),
             'variables' => $variables,
+        ];
+    }
+
+    /**
+     * @return array{
+     *   user_id: int,
+     *   variables: array<string, string>,
+     *   recipient: array{email: string, recipient_hash: string, recipient_masked: string, display_name: string}
+     * }
+     */
+    private function resolveStaffBroadcast(OutboxMessage $message): array
+    {
+        $payload = $message->payload;
+        $broadcastId = isset($payload['staff_broadcast_id']) ? (int) $payload['staff_broadcast_id'] : 0;
+        $recipientUserId = isset($payload['recipient_user_id']) ? (int) $payload['recipient_user_id'] : 0;
+        if ($broadcastId <= 0 || $recipientUserId <= 0) {
+            throw new DomainRuleException(NotificationFailureCategory::CONTEXT_MISSING);
+        }
+
+        $pdo = $this->connections->connection();
+        $stmt = $pdo->prepare(
+            'SELECT subject, body_text
+             FROM staff_broadcasts
+             WHERE staff_broadcast_id = :id
+             LIMIT 1',
+        );
+        $stmt->execute(['id' => $broadcastId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($row === false) {
+            throw new DomainRuleException(NotificationFailureCategory::CONTEXT_MISSING);
+        }
+
+        $recipient = $this->recipients->resolveVerifiedEmail($recipientUserId);
+        $displayName = $recipient['display_name'];
+        $profileName = $this->preferredDisplayName($recipientUserId);
+        if ($profileName !== null && $profileName !== '') {
+            $displayName = $profileName;
+        }
+
+        $dashboardLink = rtrim($this->appUrl, '/') . '/notifications';
+
+        return [
+            'user_id' => $recipientUserId,
+            'recipient' => array_merge($recipient, ['display_name' => $displayName]),
+            'variables' => [
+                'learner_display_name' => $displayName,
+                'broadcast_subject' => (string) $row['subject'],
+                'broadcast_body' => (string) $row['body_text'],
+                'dashboard_link' => $dashboardLink,
+            ],
         ];
     }
 
