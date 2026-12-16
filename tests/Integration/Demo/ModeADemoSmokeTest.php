@@ -59,6 +59,10 @@ final class ModeADemoSmokeTest extends TestCase
 
     public function testDemoPrepareIsIdempotentAndPaymentPathAdmits(): void
     {
+        if (!\Academy\Application\Credentials\PhpUploadRuntimeGuard::inspect()['adequate']) {
+            self::markTestSkipped('PHP upload_max_filesize/post_max_size are below the 10 MB document limit; run with -d upload_max_filesize=10M -d post_max_size=16M.');
+        }
+
         $container = ApplicationFactory::container('testing');
         $prepare = $container->get(DemoPrepareService::class);
 

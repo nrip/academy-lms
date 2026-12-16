@@ -32,12 +32,19 @@ final class LearnerProfileHttpTest extends TestCase
         $this->csrfCookieName = $cookies['csrf_name'];
     }
 
-    public function testUnauthenticatedProfileReturns401(): void
+    public function testUnauthenticatedProfileReturns401ForJsonAndRedirectsBrowsersToLogin(): void
     {
-        $response = ApplicationFactory::handle(
+        $json = ApplicationFactory::handle(
+            (new ServerRequest([], [], 'http://localhost/profile', 'GET'))
+                ->withHeader('Accept', 'application/json'),
+        );
+        self::assertSame(401, $json->getStatusCode());
+
+        $browser = ApplicationFactory::handle(
             new ServerRequest([], [], 'http://localhost/profile', 'GET'),
         );
-        self::assertSame(401, $response->getStatusCode());
+        self::assertSame(303, $browser->getStatusCode());
+        self::assertStringStartsWith('/login', $browser->getHeaderLine('Location'));
     }
 
     public function testOverviewReturns200(): void

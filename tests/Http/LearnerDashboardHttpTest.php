@@ -93,8 +93,8 @@ final class LearnerDashboardHttpTest extends TestCase
             AuthStage::FULLY_AUTHENTICATED,
         );
         $suspendedResponse = $this->get('/dashboard', $suspendedSession);
-        // Suspended sessions are invalidated to guest (401) or denied (403).
-        self::assertContains($suspendedResponse->getStatusCode(), [401, 403]);
+        // Suspended sessions are invalidated to guest (browser redirect to login, or 401) or denied (403).
+        self::assertContains($suspendedResponse->getStatusCode(), [303, 401, 403]);
     }
 
     public function testAdminNotificationRetryGetIsRejected(): void

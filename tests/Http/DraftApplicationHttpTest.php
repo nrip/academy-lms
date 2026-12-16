@@ -173,13 +173,19 @@ final class DraftApplicationHttpTest extends TestCase
         self::assertSame(404, $response->getStatusCode());
     }
 
-    public function testUnauthenticatedShowReturns401(): void
+    public function testUnauthenticatedShowReturns401ForJsonAndRedirectsBrowsersToLogin(): void
     {
-        $response = ApplicationFactory::handle(
+        $json = ApplicationFactory::handle(
+            (new ServerRequest([], [], 'http://localhost/applications/1', 'GET'))
+                ->withHeader('Accept', 'application/json'),
+        );
+        self::assertSame(401, $json->getStatusCode());
+
+        $browser = ApplicationFactory::handle(
             new ServerRequest([], [], 'http://localhost/applications/1', 'GET'),
         );
-
-        self::assertSame(401, $response->getStatusCode());
+        self::assertSame(303, $browser->getStatusCode());
+        self::assertStringStartsWith('/login', $browser->getHeaderLine('Location'));
     }
 
     /**

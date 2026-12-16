@@ -195,7 +195,9 @@ final class CourseBatchSecurityTest extends TestCase
 
     private function stripRequestId(string $html): string
     {
-        return (string) preg_replace('/Request ID: [a-f0-9]+/', 'Request ID: X', $html);
+        $html = (string) preg_replace('/Request ID: [a-f0-9]+/', 'Request ID: X', $html);
+
+        return (string) preg_replace('/(share reference <code>)[a-f0-9]+(<\/code>)/', '$1X$2', $html);
     }
 
     private function slugFor(int $courseId): string

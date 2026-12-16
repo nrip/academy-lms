@@ -114,7 +114,7 @@ final class LogoutNavigationHttpTest extends TestCase
         self::assertSame('/login', $response->getHeaderLine('Location'));
 
         $after = $this->get('/dashboard', $boot);
-        self::assertContains($after->getStatusCode(), [302, 401, 403]);
+        self::assertContains($after->getStatusCode(), [302, 303, 401, 403]);
     }
 
     public function testLogoutClearsCookiesAndProtectedRouteIsDeniedAfterwards(): void
@@ -137,7 +137,7 @@ final class LogoutNavigationHttpTest extends TestCase
         }
 
         $after = $this->get('/dashboard', $boot);
-        self::assertContains($after->getStatusCode(), [302, 401, 403]);
+        self::assertContains($after->getStatusCode(), [302, 303, 401, 403]);
         self::assertStringNotContainsString('My Applications', (string) $after->getBody());
     }
 
